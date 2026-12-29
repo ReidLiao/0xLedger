@@ -1,0 +1,424 @@
+      <!-- ==================== 5. 公共盘权限管理 ==================== -->
+      <div id="tab-drive" class="tab" style="display:none">
+        <div class="panel no-print">
+          <div class="action-bar">
+            <div class="action-group-left">
+              <button onclick="saveDriveToCsv()">保存 CSV</button>
+              <button class="soft-primary" onclick="goAddDrive()">＋ 新建盘</button>
+              <button class="soft-primary" onclick="goDriveAdd()">＋ 添人员</button>
+              <button class="secondary" onclick="openDriveFile()">打开 CSV</button>
+              <button class="secondary" id="driveLoadLastBtn" style="display:none" onclick="loadStoredDriveHandle(true)">加载上次</button>
+              <button class="secondary" id="btnUndoDrive" onclick="performUndo('drive')" disabled title="撤销上一步公共盘修改（Ctrl+Z）">撤销</button>
+            </div>
+            <div class="action-group-right">
+              <button class="soft-primary" onclick="navAction('drive-smb')" title="打开 SMB 权限 PowerShell 脚本生成工具（新建共享 / 修改权限）">SMB 脚本</button>
+              <div class="drop-wrap" id="dropDriveTools">
+                <button class="secondary" onclick="toggleDropMenu('dropDriveTools', event)">维护工具 ▾</button>
+                <div class="drop-menu">
+                  <button onclick="openExcelPasteImportModal('drive')">从 Excel 粘贴导入（列映射）</button>
+                  <button onclick="checkDriveAccounts()">账号姓名对账</button>
+                  <button onclick="showLeavePanel('person')">离职批量移除人员</button>
+                  <div class="drop-menu-sep"></div>
+                  <button style="color:var(--danger)" onclick="showLeavePanel('drive')">删除整盘</button>
+                </div>
+              </div>
+              <div class="drop-wrap" id="dropDriveExport">
+                <button class="secondary" onclick="toggleDropMenu('dropDriveExport', event)">导出与打印 ▾</button>
+                <div class="drop-menu">
+                  <button onclick="exportDriveExcel()">导出权限清单 Excel（当前结果）</button>
+                  <button onclick="exportDriveAccounts(false)">导出域账号（当前结果）</button>
+                  <button onclick="exportDriveAccounts(true)">导出全部盘域账号</button>
+                  <button onclick="exportDriveBackup()">导出备份 JSON</button>
+                  <button onclick="document.getElementById('importDriveCsv').click()">导入 CSV（追加）</button>
+                  <div class="drop-menu-sep"></div>
+                  <button onclick="printDriveList()">打印当前列表</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="filters" style="grid-template-columns:1.2fr 1fr 1fr 1.6fr auto">
+            <div><label>公共盘</label><select id="fDrive"><option value="">不限</option></select></div>
+            <div><label>权限级别</label><select id="fLevel"><option value="">不限</option><option>管理员</option><option>普通</option><option value="__plain__">未分级</option></select></div>
+            <div><label>可见范围</label><select id="fScope"><option value="">不限</option></select></div>
+            <div><label>快速检索</label><input id="fDriveKw" placeholder="搜使用人 / 域账号 / 备注…"></div>
+            <div><label>&nbsp;</label><button class="btn-clear-filter" onclick="clearDriveFilters()">清空</button></div>
+          </div>
+          <div class="unsaved-bar" id="driveUnsavedBar">提示：公共盘有未保存的改动，点「保存到公共盘数据」才真正写回 CSV，关掉网页就丢了。<button onclick="saveDriveToCsv()">立即保存到公共盘数据</button></div>
+          <div class="status-meta-bar">
+            <div class="summary" id="driveSummary"></div>
+            <div class="count" id="driveCount" style="display:none"></div>
+          </div>
+          <div class="msg" id="driveMsg"></div>
+        </div>
+
+        <div class="panel no-print" id="addDrivePanel" style="display:none">
+          <h2>新增公共盘</h2>
+          <div class="msg" id="addDriveMsg"></div>
+          <p class="note">可创建空盘、Everyone 全员开放盘，或一次性为新公共盘批量添加初始人员（输入姓名可自动从公共盘已有记录匹配域账号）。</p>
+          <div class="form">
+            <div><label>新公共盘名称 <b>*</b></label><input id="newDriveName" placeholder="如：车险理赔专盘 / 2026专项工作"></div>
+            <div><label>建盘初始模式</label>
+              <select id="newDriveMode" onchange="toggleNewDriveMode()">
+                <option value="members">建盘并录入初始人员</option>
+                <option value="empty">仅建空盘（暂不添加人员）</option>
+                <option value="everyone">Everyone 全员开放盘</option>
+              </select>
+            </div>
+            <div id="newDriveScopeWrap"><label>默认可见范围（可选）</label><input id="newDriveScope" list="dlDriveScope" placeholder="如：总公司 / 华东区；不限就空着"></div>
+            <div id="newDriveLevelWrap"><label>初始人员默认权限级别</label><select id="newDriveLevel"><option value="">不分</option><option>管理员</option><option>普通</option></select></div>
+            <div id="newDriveQuickPickWrap" style="grid-column:span 2"><label>从已有人员快速点选添加（自动带出域账号）</label>
+              <div style="display:flex;gap:8px">
+                <select id="newDriveUserSelect" onchange="quickPickDriveMember()"><option value="">-- 选择人员加入下方清单 --</option></select>
+              </div>
+            </div>
+            <div class="full" id="newDriveBatchWrap">
+              <label>初始人员清单（每行一人；支持只填「姓名」自动配域账号，或「姓名,域账号,权限级别,可见范围」）</label>
+              <textarea id="newDriveMembers" rows="4" placeholder="例如：&#10;张明&#10;李华,lihua,管理员&#10;王芳,wangfang,普通,杭州"></textarea>
+            </div>
+            <div class="full"><label>公共盘备注（可选）</label><input id="newDriveNote" placeholder="可填写该公共盘用途说明或申请单号"></div>
+          </div>
+          <div class="toolbar">
+            <button onclick="saveNewDrive(false)">确认创建公共盘</button>
+            <button class="soft-primary" onclick="saveNewDrive(true)" title="保存至台账并自动带入 SMB 权限生成新建共享脚本">创建并生成 SMB 脚本</button>
+            <button class="secondary" onclick="hideAddDrivePanel()">取消</button>
+          </div>
+        </div>
+
+        <div class="panel no-print" id="driveFormPanel" style="display:none">
+          <h2 id="driveFormTitle">新增人员</h2>
+          <div class="msg" id="driveFormMsg"></div>
+          <p class="note">输完使用人，域账号会自动从公共盘已有记录带出。若目标盘原本是空盘，添加人员后会自动替换空盘占位行。</p>
+          <div class="form">
+            <input type="hidden" id="driveEditIdx" value="-1">
+            <div><label>公共盘 <b>*</b></label><select id="dDriveSel" onchange="onDriveSelChange()"></select><input id="dDrive" list="dlDrive" placeholder="输入新公共盘名称" style="display:none;margin-top:6px"></div>
+            <div><label>使用人</label><input id="dUser" list="dlDriveUser" placeholder="如：张三；Everyone 盘填 Everyone" onchange="autoFillDriveAccount()" oninput="autoFillDriveAccount()"></div>
+            <div><label>域账号</label><input id="dAcct" placeholder="如：san01.zhang"></div>
+            <div><label>权限级别</label><select id="dLevel"><option value="">不分</option><option>管理员</option><option>普通</option></select></div>
+            <div><label>可见范围</label><input id="dScope" list="dlDriveScope" placeholder="如：金华；不限就空着"></div>
+            <div class="full"><label>备注</label><textarea id="dNote" rows="2"></textarea></div>
+          </div>
+          <div class="toolbar">
+            <button onclick="saveDriveForm(false)">保存</button>
+            <button class="soft-primary" onclick="saveDriveForm(true)" title="保存至台账并自动带入 SMB 权限生成修改脚本">保存并生成 SMB 脚本</button>
+            <button class="secondary" onclick="hideDriveForm()">取消</button>
+          </div>
+          <datalist id="dlDrive"></datalist>
+          <datalist id="dlDriveUser"></datalist>
+          <datalist id="dlDriveScope"></datalist>
+        </div>
+
+        <div class="panel no-print" id="leavePanel" style="display:none">
+          <h2 id="leaveTitle">离职批量移除</h2>
+          <p class="note" id="leaveNote">输入离职人员的姓名或域账号，先列出他所有盘的权限，核对后再一键移除。移除后记得点「保存到公共盘数据」。</p>
+          <div class="msg" id="leaveMsg"></div>
+          <div class="toolbar">
+            <input id="leaveKw" placeholder="如：张三 / zhangsan">
+            <button onclick="findLeaveRows()">查找此人全部权限</button>
+            <button class="soft-primary" id="leaveSmbBtn" style="display:none" onclick="sendLeaveToSmb()" title="将查找到的盘和域账号一键带入 SMB 多盘删权脚本">带入 SMB 生成删权脚本</button>
+            <button class="secondary" id="leaveConfirmBtn" style="display:none" onclick="confirmLeaveRemove()">确认全部移除</button>
+            <button class="secondary" onclick="hideLeavePanel()">取消</button>
+          </div>
+          <div id="leaveList" style="font-size:14px;line-height:1.8"></div>
+        </div>
+
+        <div class="panel">
+          <div class="drive-view-head no-print">
+            <div class="seg-control" role="tablist" aria-label="公共盘视图切换">
+              <button type="button" id="btnDriveViewTable" class="active" onclick="setDriveViewMode('table')">明细表视图</button>
+              <button type="button" id="btnDriveViewCards" onclick="setDriveViewMode('cards')">按盘分组卡片</button>
+            </div>
+            <span class="note" style="margin:0">按盘卡片视图可直接查看各盘成员并一键生成 SMB 建盘/改权脚本</span>
+          </div>
+          <div class="print-sheet-header" id="drivePrintHeader">
+            <div class="print-sheet-title" id="drivePrintTitle">公共盘权限台账清单</div>
+            <div class="print-sheet-meta" id="drivePrintMeta"></div>
+          </div>
+          <div class="overflow" id="driveTableWrap"><table>
+          <thead><tr><th data-sort="公共盘名称" onclick="driveSortBy('公共盘名称')" title="点一下排序">公共盘名称</th><th data-sort="使用人" onclick="driveSortBy('使用人')" title="点一下排序">使用人</th><th data-sort="域账号" onclick="driveSortBy('域账号')" title="点一下排序">域账号</th><th data-sort="权限级别" onclick="driveSortBy('权限级别')" title="点一下排序">权限级别</th><th data-sort="可见范围" onclick="driveSortBy('可见范围')" title="点一下排序">可见范围</th><th data-sort="备注" onclick="driveSortBy('备注')" title="点一下排序">备注</th><th class="no-print">操作</th></tr></thead>
+          <tbody id="driveTbody"></tbody>
+          </table></div>
+          <div id="driveCardWrap" class="drive-card-grid no-print" style="display:none"></div>
+          <p class="note no-print">权限级别空着表示不分管理员/普通；可见范围空着表示整个盘都能看。点击「使用人姓名」可查看或删除该人员的公共盘权限。</p>
+        </div>
+
+        <input type="file" id="openDriveCsv" accept=".csv" style="display:none">
+        <input type="file" id="importDriveCsv" accept=".csv" style="display:none">
+      </div>
+
+      <!-- ==================== 5.5 公共盘 · SMB 权限脚本生成（与工作台深度联动） ==================== -->
+      <div id="tab-drive-smb" class="tab no-print" style="display:none">
+        <div class="smb-shell" id="smb_root">
+          <datalist id="smb_dlShares"></datalist>
+          <datalist id="smb_dlAccounts"></datalist>
+
+          <div class="smb-hero">
+            <div class="smb-topbar">
+              <div class="smb-brand">
+                <span class="brand-mark" style="width:28px;height:28px" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#10b981" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                </span>
+                <div>
+                  <div class="smb-top-title"><span>SMB 权限脚本</span><span class="pill" style="font-weight:600;color:var(--text-sub)">PowerShell / .bat</span></div>
+                  <div class="smb-top-sub">与公共盘台账联动，纯本地生成共享建盘与 NTFS 权限调整脚本</div>
+                </div>
+              </div>
+              <div class="smb-nav-seg" role="tablist" aria-label="SMB 权限模式">
+                <button type="button" class="smb-nav-btn active" data-smb-view="create" id="smb_navCreate">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                  新建共享
+                </button>
+                <button type="button" class="smb-nav-btn" data-smb-view="modify" id="smb_navModify">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+                  修改权限
+                </button>
+              </div>
+              <div class="smb-top-right">
+                <button type="button" class="search-btn" id="smb_searchBtn" title="在 SMB 权限工具内快速定位区块">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                  <span class="stext">定位区块…</span>
+                </button>
+                <button type="button" class="icon-btn" id="smb_topSettings" title="SMB 路径、域名与验证设置" aria-label="设置">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+                </button>
+                <button type="button" class="btn small" id="smb_noticeBtn" title="查看 SMB 脚本使用须知与安全说明">脚本说明</button>
+              </div>
+            </div>
+
+            <div class="smb-meta-strip">
+              <div class="status-row">
+                <span class="pill is-clickable" id="smb_pillRoot" title="点击修改服务器根目录">根目录：D:\Shares</span>
+                <span class="pill is-clickable" id="smb_pillDomain" title="点击修改域名配置">域名：CONTOSO</span>
+                <span class="pill" id="smb_pillQueue">待新建：0 个</span>
+                <span class="pill" id="smb_pillModQueue">待修改：0 个</span>
+              </div>
+              <div class="row">
+                <span class="pill auth-pill" id="smb_authPill"><span class="dot"></span><span id="smb_authText">未验证</span></span>
+                <button type="button" class="btn small" id="smb_lockBtn" title="锁定并清除内存中的域凭据">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                  锁定
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ===================== 新建共享 ===================== -->
+          <section class="view active" id="smb_view-create">
+            <div class="card" id="smb_sec-template">
+              <h2>权限模板</h2>
+              <p class="hint">提供两个高频基线模板。套用后，根目录权限和高级 NTFS 均可自由调整。</p>
+              <div class="tpls">
+                <button type="button" class="tpl active" data-tpl="dept" id="smb_tplDept">
+                  <b>部门公共盘</b>
+                  <span class="hint" id="smb_tplDeptDesc"></span>
+                </button>
+                <button type="button" class="tpl" data-tpl="archive" id="smb_tplArchive">
+                  <b>只读归档盘</b>
+                  <span class="hint" id="smb_tplArchiveDesc"></span>
+                </button>
+              </div>
+              <div class="note" id="smb_tplExplain"></div>
+            </div>
+
+            <div class="card" id="smb_sec-basic">
+              <h2>基础信息</h2>
+              <div class="grid">
+                <div class="field"><label for="smb_cShare">共享名</label><input type="text" id="smb_cShare" list="smb_dlShares" placeholder="例如 财务部（可下拉选台账已有盘名）"><div class="hint" id="smb_cShareHint"></div></div>
+                <div class="field"><label for="smb_cFolder">文件夹名（默认跟随共享名）</label><input type="text" id="smb_cFolder" placeholder="默认与共享名相同"></div>
+                <div class="field"><label for="smb_cRoot">服务器根目录</label><input type="text" id="smb_cRoot" value="D:\Shares"><div class="hint">最终路径 = 根目录 \ 文件夹名</div></div>
+                <div class="field"><label for="smb_cDesc">描述</label><input type="text" id="smb_cDesc" placeholder="可选"></div>
+                <div class="field"><label>隐藏共享</label><label class="check"><input type="checkbox" id="smb_cHidden"> 共享名后加 <code>$</code>（网上邻居中不显示）</label></div>
+                <div class="field"><label for="smb_cCache">脱机缓存</label>
+                  <select id="smb_cCache">
+                    <option value="Manual" selected>Manual</option>
+                    <option value="None">None</option>
+                    <option value="Documents">Documents</option>
+                    <option value="Programs">Programs</option>
+                  </select>
+                  <div class="hint">Manual：手动缓存（最常用） · None：不缓存（适合保密/大文件盘） · Documents：自动缓存文档</div>
+                </div>
+                <div class="field"><label>基于访问权限的枚举（AccessBased）</label>
+                  <label class="check"><input type="checkbox" id="smb_cAbe" checked> 启用 AccessBased 枚举</label>
+                  <div class="hint">开启后没权限的子文件夹直接不可见，适合保密子目录；关闭后均可见名称但无法打开。</div>
+                </div>
+                <div class="field"><label>继承处理</label>
+                  <label class="check"><input type="checkbox" id="smb_cClear" checked> 清除 Everyone 继承，只留 SYSTEM + Administrators</label>
+                  <div class="hint">默认勾选：断开继承并移除 Everyone 等继承权限，再按下方权限表授权。</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" id="smb_sec-root">
+              <div class="card-head"><h2>根目录权限</h2><button type="button" class="btn" id="smb_cAddPerm">+ 加一个人/组</button></div>
+              <p class="hint">权限：只读 / 读写 / 完全控制。支持下拉联想工作台已有域账号，每行自动同时设置共享与 NTFS 权限。</p>
+              <div class="table-wrap"><table><thead><tr><th style="width:55%">用户/组</th><th>权限</th><th style="width:80px">操作</th></tr></thead><tbody id="smb_cPermBody"></tbody></table></div>
+            </div>
+
+            <div class="card smb-collapse" id="smb_sec-adv">
+              <div class="smb-collapse-head" data-smb-toggle="sec-adv">
+                <div class="smb-collapse-left">
+                  <span class="smb-collapse-title">高级 NTFS（14 项精细权限 · 可选）</span>
+                  <span class="smb-collapse-badge" id="smb_cAdvBadge">未启用</span>
+                </div>
+                <div class="smb-collapse-right">
+                  <label class="check" onclick="event.stopPropagation()"><input type="checkbox" id="smb_cAdvOn"> 启用高级 NTFS</label>
+                  <svg class="smb-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+                </div>
+              </div>
+              <div class="smb-collapse-body">
+                <div class="adv-body disabled" id="smb_cAdvBody">
+                  <div class="grid">
+                    <div class="field"><label for="smb_cAdvAcct">目标用户/组</label><input type="text" id="smb_cAdvAcct" list="smb_dlAccounts" placeholder="例如 CONTOSO\财务部"></div>
+                  </div>
+                  <div class="note">勾选 = 授予（Allow）；不勾选 = 不授予（不是拒绝 Deny）。这里只做授予/不授予，不会写入任何 Deny。</div>
+                  <div class="row" style="margin-top:8px">
+                    <button type="button" class="btn small" data-preset="read" data-adv="c">只读组合</button>
+                    <button type="button" class="btn small" data-preset="write" data-adv="c">读写组合</button>
+                    <button type="button" class="btn small" data-preset="all" data-adv="c">全选</button>
+                    <button type="button" class="btn small" data-preset="none" data-adv="c">清空</button>
+                  </div>
+                  <div class="rights" id="smb_cRights"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card smb-collapse" id="smb_sec-sub">
+              <div class="smb-collapse-head" data-smb-toggle="sec-sub">
+                <div class="smb-collapse-left">
+                  <span class="smb-collapse-title">子文件夹特殊权限（可选）</span>
+                  <span class="smb-collapse-badge" id="smb_cSubBadge">0 条规则</span>
+                </div>
+                <div class="smb-collapse-right">
+                  <button type="button" class="btn small" id="smb_cAddSub" onclick="event.stopPropagation()">+ 加一条子文件夹规则</button>
+                  <svg class="smb-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+                </div>
+              </div>
+              <div class="smb-collapse-body">
+                <p class="hint">「仅以下人可进」会断开该子文件夹继承，只允许列出的人和 SYSTEM + Administrators 进入；「以下人禁止进」写入 Deny（优先级最高）。同一子文件夹多行会自动分组，后一条不会覆盖前一条。</p>
+                <div class="table-wrap"><table><thead><tr><th>子文件夹名</th><th>模式</th><th>用户/组</th><th>权限</th><th style="width:80px">操作</th></tr></thead><tbody id="smb_cSubBody"></tbody></table></div>
+              </div>
+            </div>
+
+            <div class="card" id="smb_sec-queue">
+              <div class="card-head"><h2>共享清单与生成（单盘 / 多盘合并）</h2>
+                <div class="row"><button type="button" class="btn" id="smb_cAddQueue">加入待建清单</button><button type="button" class="btn" id="smb_cGenOne">生成当前这一个</button><button type="button" class="btn primary" id="smb_cGenAll">合并生成清单脚本</button></div>
+              </div>
+              <p class="hint">可把多个盘逐个加入清单再一次合并生成，也可以直接生成当前正在编辑的这一个共享。</p>
+              <div class="smb-risk-bar" id="smb_cRiskBar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <div><b>执行影响提示：</b><div class="smb-risk-tags" id="smb_cRiskTags"></div></div>
+              </div>
+              <div id="smb_cQueue"></div>
+              <div class="errors" id="smb_cErrors"></div>
+            </div>
+
+            <div class="card" id="smb_sec-out">
+              <div class="card-head"><h2>生成的 PowerShell 脚本</h2>
+                <div class="row">
+                  <button type="button" class="btn" id="smb_cCopy">复制</button>
+                  <button type="button" class="btn" id="smb_cDownload">下载 .ps1</button>
+                  <button type="button" class="btn" id="smb_cDownloadBat">下载 .bat</button>
+                  <button type="button" class="btn green" id="smb_cDownloadZip" title="一键打包同名 .ps1 + .bat 为 ZIP，传到服务器解压双击 .bat 运行">一键打包 .zip</button>
+                </div>
+              </div>
+              <p class="hint">推荐点「一键打包 .zip」传到服务器解压后直接双击 <code>.bat</code> 运行（自动提权并绕过执行策略，结束后停屏）。<span id="smb_cFileNames"></span></p>
+              <textarea id="smb_cOut" readonly placeholder="点击上方「生成当前这一个」或「合并生成清单脚本」后显示在这里"></textarea>
+            </div>
+          </section>
+
+          <!-- ===================== 修改权限 ===================== -->
+          <section class="view" id="smb_view-modify">
+            <div class="card" id="smb_msec-basic">
+              <h2>修改目标</h2>
+              <div class="grid">
+                <div class="field"><label for="smb_mShare">共享名</label><input type="text" id="smb_mShare" list="smb_dlShares" placeholder="例如 财务部（可下拉选台账已有盘名）"><div class="hint">脚本会用 Get-SmbShare 自动查出共享的实际本地路径。</div></div>
+                <div class="field"><label for="smb_mSub">子文件夹（可选）</label><input type="text" id="smb_mSub" placeholder="留空表示修改共享根目录"><div class="hint">填写后，根权限表的 NTFS 变更仅作用在该子文件夹上。</div></div>
+                <div class="field"><label>递归范围</label><label class="check"><input type="checkbox" id="smb_mRecurse"> 同时应用到所有子文件夹</label></div>
+              </div>
+            </div>
+
+            <div class="card" id="smb_msec-root">
+              <div class="card-head"><h2>根目录权限变更</h2><button type="button" class="btn" id="smb_mAddPerm">+ 加一条变更</button></div>
+              <p class="hint">动作：加 / 改 / 删。选「改」会一次性改完共享权限和 NTFS 权限，无需先删再加。支持下拉联想台账已有域账号。</p>
+              <div class="table-wrap"><table><thead><tr><th style="width:110px">动作</th><th>用户/组</th><th>原来（可选，用于对比）</th><th>改为</th><th style="width:80px">操作</th></tr></thead><tbody id="smb_mPermBody"></tbody></table></div>
+            </div>
+
+            <div class="card smb-collapse" id="smb_msec-adv">
+              <div class="smb-collapse-head" data-smb-toggle="msec-adv">
+                <div class="smb-collapse-left">
+                  <span class="smb-collapse-title">高级 NTFS（14 项精细权限 · 可选）</span>
+                  <span class="smb-collapse-badge" id="smb_mAdvBadge">未启用</span>
+                </div>
+                <div class="smb-collapse-right">
+                  <label class="check" onclick="event.stopPropagation()"><input type="checkbox" id="smb_mAdvOn"> 启用高级 NTFS</label>
+                  <svg class="smb-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+                </div>
+              </div>
+              <div class="smb-collapse-body">
+                <div class="adv-body disabled" id="smb_mAdvBody">
+                  <div class="grid">
+                    <div class="field"><label for="smb_mAdvAcct">目标用户/组</label><input type="text" id="smb_mAdvAcct" list="smb_dlAccounts" placeholder="例如 CONTOSO\财务部"></div>
+                  </div>
+                  <div class="note">勾选 = 授予（Allow）；不勾选 = 不授予（不是拒绝 Deny）。这里只做授予/不授予，不会写入任何 Deny。</div>
+                  <div class="row" style="margin-top:8px">
+                    <button type="button" class="btn small" data-preset="read" data-adv="m">只读组合</button>
+                    <button type="button" class="btn small" data-preset="write" data-adv="m">读写组合</button>
+                    <button type="button" class="btn small" data-preset="all" data-adv="m">全选</button>
+                    <button type="button" class="btn small" data-preset="none" data-adv="m">清空</button>
+                  </div>
+                  <div class="rights" id="smb_mRights"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card smb-collapse" id="smb_msec-sub">
+              <div class="smb-collapse-head" data-smb-toggle="msec-sub">
+                <div class="smb-collapse-left">
+                  <span class="smb-collapse-title">子文件夹特殊权限（可选）</span>
+                  <span class="smb-collapse-badge" id="smb_mSubBadge">0 条规则</span>
+                </div>
+                <div class="smb-collapse-right">
+                  <button type="button" class="btn small" id="smb_mAddSub" onclick="event.stopPropagation()">+ 加一条子文件夹规则</button>
+                  <svg class="smb-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+                </div>
+              </div>
+              <div class="smb-collapse-body">
+                <p class="hint">「仅以下人可进」会断开该子文件夹继承，只允许列出的人和 SYSTEM + Administrators 进入；「以下人禁止进」写入 Deny（优先级最高）。同一子文件夹多行会自动分组。</p>
+                <div class="table-wrap"><table><thead><tr><th>子文件夹名</th><th>模式</th><th>用户/组</th><th>权限</th><th style="width:80px">操作</th></tr></thead><tbody id="smb_mSubBody"></tbody></table></div>
+              </div>
+            </div>
+
+            <div class="card" id="smb_msec-diff">
+              <div class="card-head"><h2>变更对比与多盘修改清单</h2>
+                <div class="row">
+                  <button type="button" class="btn" id="smb_mAddQueue">加入修改清单</button>
+                  <button type="button" class="btn" id="smb_mGen">生成当前修改脚本</button>
+                  <button type="button" class="btn primary" id="smb_mGenAll">合并生成全部修改脚本</button>
+                </div>
+              </div>
+              <p class="hint">适合入职开通、转岗调权或离职批量回收：可将多个共享的修改逐个加入清单（或从离职向导一键带入），合并生成一份脚本一次性执行。</p>
+              <div class="smb-risk-bar" id="smb_mRiskBar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <div><b>高影响变更提醒：</b><div class="smb-risk-tags" id="smb_mRiskTags"></div></div>
+              </div>
+              <div class="table-wrap"><table class="diff"><thead><tr><th>当前编辑对象</th><th>原来</th><th></th><th>改为</th></tr></thead><tbody id="smb_mDiff"></tbody></table></div>
+              <div id="smb_mQueue" style="margin-top:10px"></div>
+              <div class="errors" id="smb_mErrors"></div>
+            </div>
+
+            <div class="card" id="smb_msec-out">
+              <div class="card-head"><h2>生成的 PowerShell 脚本</h2>
+                <div class="row">
+                  <button type="button" class="btn" id="smb_mCopy">复制</button>
+                  <button type="button" class="btn" id="smb_mDownload">下载 .ps1</button>
+                  <button type="button" class="btn" id="smb_mDownloadBat">下载 .bat</button>
+                  <button type="button" class="btn green" id="smb_mDownloadZip" title="一键打包同名 .ps1 + .bat 为 ZIP，传到服务器解压双击 .bat 运行">一键打包 .zip</button>
+                </div>
+              </div>
+              <p class="hint">脚本执行前会先打印当前共享权限与 NTFS 权限，并自动用 <code>icacls /save</code> 备份 ACL。推荐点「一键打包 .zip」传到服务器解压后双击 <code>.bat</code> 运行。<span id="smb_mFileNames"></span></p>
+              <textarea id="smb_mOut" readonly placeholder="点击上方「生成当前修改脚本」或「合并生成全部修改脚本」后显示在这里"></textarea>
+            </div>
+          </section>
+        </div>
+      </div>
+

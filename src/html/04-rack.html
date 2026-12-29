@@ -1,0 +1,173 @@
+      <!-- ==================== 3. 机房与机柜管理（白底工程风立面图 + 自适应无横向滚动表） ==================== -->
+      <div id="tab-rack" class="tab" style="display:none">
+        <div class="panel no-print">
+          <div class="action-bar">
+            <div class="action-group-left">
+              <button onclick="saveRackToCsv()" title="保存机房台账到 CSV">保存 CSV</button>
+              <button class="soft-primary" onclick="goRackAdd()">＋ 上架</button>
+              <button class="secondary" onclick="toggleCabinetManager()" title="新增机柜、调整 U 数或重命名机柜">机柜管理</button>
+              <button class="secondary" onclick="openRackFile()">打开 CSV</button>
+              <button class="secondary" id="rackLoadLastBtn" style="display:none" onclick="loadStoredRackHandle(true)">加载上次</button>
+              <button class="secondary" id="btnUndoRack" onclick="performUndo('rack')" disabled title="撤销上一步机房修改（Ctrl+Z）">撤销</button>
+            </div>
+            <div class="action-group-right">
+              <div class="seg-control">
+                <button class="secondary seg-active" id="btnRackModeSplit" onclick="setRackViewMode('split')">分屏</button>
+                <button class="secondary" id="btnRackModeTable" onclick="setRackViewMode('table')">列表</button>
+                <button class="secondary" id="btnRackModeWall" onclick="setRackViewMode('wall')">多柜</button>
+              </div>
+              <div class="drop-wrap" id="dropRackExport">
+                <button class="secondary" onclick="toggleDropMenu('dropRackExport', event)">导出与更多 ▾</button>
+                <div class="drop-menu">
+                  <button onclick="exportRackExcel()">导出机房台账 Excel</button>
+                  <button onclick="exportRackPng(currentRackView)">导出当前机柜立面图 PNG</button>
+                  <button onclick="exportRackBackup()">导出机房备份 JSON</button>
+                  <button onclick="openExcelPasteImportModal('rack')">从 Excel 粘贴导入（列映射）</button>
+                  <button onclick="document.getElementById('importRackCsv').click()">导入机房 CSV（追加）</button>
+                  <div class="drop-menu-sep"></div>
+                  <button onclick="printRackDiagram()">打印当前机柜立面图</button>
+                  <button onclick="printRackList()">打印机房设备清单</button>
+                  <div class="drop-menu-sep"></div>
+                  <button onclick="loadDemoRackData()">载入示例机柜数据 (11台)</button>
+                  <button onclick="clearAllRackData()">清空当前机房表数据</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="filters" style="grid-template-columns:1fr 1fr 1fr 0.9fr 1.6fr auto">
+            <div><label><span>机柜</span></label><select id="fRackCab" onchange="onFilterRackCabChange()"><option value="">全部机柜</option></select></div>
+            <div><label><span>类型</span></label><select id="fRackType" onchange="renderRackAll()"><option value="">不限</option></select></div>
+            <div><label><span>品牌</span></label><select id="fRackBrand" onchange="renderRackAll()"><option value="">不限</option></select></div>
+            <div><label><span>状态</span></label><select id="fRackStatus" onchange="renderRackAll()"><option value="">不限</option><option>在用</option><option>备用</option><option>闲置</option><option>下架</option></select></div>
+            <div><label><span>快速检索</span></label><input id="fRackKw" placeholder="搜型号 / SN / U位 / 规格 / 备注…" oninput="debouncedRenderRackAll()"></div>
+            <div><label>&nbsp;</label><button class="btn-clear-filter" onclick="clearRackFilters()">清空</button></div>
+          </div>
+          <div class="unsaved-bar" id="rackUnsavedBar">提示：机房设备台账有未保存的改动，点「保存到机房 CSV」写回文件。<button onclick="saveRackToCsv()">立即保存到机房 CSV</button></div>
+          <div class="msg" id="rackMsg"></div>
+        </div>
+
+        <!-- 机柜管理面板 -->
+        <div class="panel no-print" id="cabinetManagerPanel" style="display:none">
+          <h2><span>机房机柜管理（新增机柜 / 调整 U 数 / 机柜改名）</span><button class="btn-clear-filter" style="padding:4px 10px;font-size:12.5px" onclick="toggleCabinetManager()">收起</button></h2>
+          <div class="msg" id="cabMgrMsg"></div>
+          <div class="form" style="grid-template-columns:2fr 1fr 2fr auto;align-items:end;margin-bottom:14px">
+            <div><label>新增机柜名称 <b>*</b></label><input id="newCabNameInput" placeholder="如：机柜三 / 核心网络柜A"></div>
+            <div><label>机柜总高度（U数）</label><select id="newCabHeightSelect"><option value="42">42U（标准机柜）</option><option value="48">48U（加高机柜）</option><option value="36">36U</option><option value="24">24U（半高机柜）</option><option value="18">18U</option><option value="12">12U（壁挂机柜）</option></select></div>
+            <div><label>机柜位置/备注（可选）</label><input id="newCabDescInput" placeholder="如：中心机房A列03号"></div>
+            <div><button onclick="addNewCabinet()">＋ 添加机柜</button></div>
+          </div>
+          <div id="cabinetListContainer"></div>
+        </div>
+
+        <!-- 上架/修改机房设备表单 -->
+        <div class="panel no-print" id="rackFormPanel" style="display:none">
+          <h2 id="rackFormTitle">上架机房设备</h2>
+          <div class="msg" id="rackFormMsg"></div>
+          <p class="note">提示：如机柜一的 6U 放置 1U 交换机，则「起始U位」填 6，「占用U数」填 1。系统会自动检测同一机柜内 U 位是否冲突。</p>
+          <div class="form">
+            <input type="hidden" id="rackEditNo" value="">
+            <div><label>所属机柜 <b>*</b></label><select id="rCab"></select></div>
+            <div><label>起始U位（1~48）<b>*</b></label><input id="rStartU" type="number" min="1" max="48" placeholder="如：6（代表 6U）"></div>
+            <div><label>占用高度（U数）<b>*</b></label><select id="rSizeU"><option value="1">1U</option><option value="2">2U</option><option value="3">3U</option><option value="4">4U</option><option value="6">6U</option><option value="8">8U</option></select></div>
+            <div><label>设备类型 <b>*</b></label><select id="rType" onchange="toggleNewInput('rType','newRType')"></select><input id="newRType" placeholder="输入新增设备类型（如：KVM切换器）" style="display:none;margin-top:6px"></div>
+            <div><label>设备名称 / 角色</label><input id="rName" placeholder="如：办公楼层接入交换机B"></div>
+            <div><label>品牌 <b>*</b></label><input id="rBrand" list="dlRackBrand" placeholder="如：H3C / 华为 / 深信服 / Lenovo"></div>
+            <div><label>型号 <b>*</b></label><input id="rModel" placeholder="如：S5130S-28S-EI"></div>
+            <div><label>SN号（序列号）<b>*</b></label><input id="rSn" placeholder="如：210235A1GPC240106"></div>
+            <div><label>所属机构</label><select id="rInst" onchange="toggleNewInput('rInst','newRInst')"></select><input id="newRInst" placeholder="输入新增机构名称（如：总公司）" style="display:none;margin-top:6px"></div>
+            <div><label>状态</label><select id="rStatus"><option>在用</option><option>备用</option><option>闲置</option><option>下架</option></select></div>
+            <div><label>性能规格配置（选填，服务器/存储）</label><input id="rSpec" placeholder="如：64C / 256GB / 4×3.84TB NVMe / 2×A100"></div>
+            <div style="grid-column:span 2"><label>端口与上下联备注</label><input id="rNote" placeholder="如：机柜一 6U 接入交换机，上联 24U 核心交换机"></div>
+            <div class="form-group-title feat-lease-field">权属与租赁计费（租用服务器/机房设备填写）</div>
+            <div class="feat-lease-field"><label>设备权属</label><select id="rOwnership" onchange="toggleRackLeaseFields()"><option value="自有">自有设备</option><option value="租用">租用设备</option></select></div>
+            <div class="feat-lease-field rack-lease-sub" style="display:none"><label>租赁商 / IDC来源</label><input id="rVendor" list="dlLeaseVendor" placeholder="如：IDC机房租用 / 戴尔租赁"></div>
+            <div class="feat-lease-field rack-lease-sub" style="display:none"><label style="display:flex;justify-content:space-between;align-items:center"><span>服务器配置档位</span><span style="color:var(--primary);cursor:pointer;font-size:12px;font-weight:600" onclick="applyRackTierSpecs()" title="按所选档位同步填入性能规格配置">[同步档位规格]</span></label><select id="rLeaseTier" onchange="onRackLeaseTierChange()"></select></div>
+            <div class="feat-lease-field rack-lease-sub" style="display:none"><label>计费方式</label><select id="rLeaseCycle" onchange="updateRackLeasePreview()"><option value="按月">按月计费</option><option value="按天">按天计费</option><option value="按小时">按小时计费</option></select></div>
+            <div class="feat-lease-field rack-lease-sub" style="display:none"><label style="display:flex;justify-content:space-between;align-items:center"><span>租赁单价（元）</span><span style="color:var(--primary);cursor:pointer;font-size:12px;font-weight:600" onclick="toggleHwEstimator('rack')">[按配置估算]</span></label><input id="rLeasePrice" type="number" min="0" step="0.01" placeholder="如：3500" oninput="updateRackLeasePreview()"></div>
+            <div class="feat-lease-field rack-lease-sub" style="display:none"><label>起租日期</label><input id="rLeaseStart" type="date" onchange="updateRackLeasePreview()"></div>
+            <div class="feat-lease-field rack-lease-sub" style="display:none"><label>租期到期日</label><input id="rLeaseDue" type="date" onchange="updateRackLeasePreview()"></div>
+            <div class="feat-lease-field rack-lease-sub" style="display:none"><label>退租日期（留空=在租）</label><input id="rLeaseEnd" type="date" onchange="updateRackLeasePreview()"></div>
+            <div class="hw-est-pop" id="rackHwEstBox" style="display:none">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <b style="font-size:12.5px">按服务器硬件配置估算建议月租</b>
+                <button type="button" class="btn-clear-filter" style="padding:2px 8px;font-size:12px" onclick="toggleHwEstimator('rack', false)">收起</button>
+              </div>
+              <div class="hw-est-grid">
+                <div><label style="font-size:12px">CPU 总核数</label><input id="estRackCpu" type="number" min="0" step="1" placeholder="如：64"></div>
+                <div><label style="font-size:12px">内存（GB）</label><input id="estRackMem" type="number" min="0" step="1" placeholder="如：256"></div>
+                <div><label style="font-size:12px">硬盘（TB）</label><input id="estRackDisk" type="number" min="0" step="0.5" placeholder="如：8"></div>
+                <div><label style="font-size:12px">GPU 加速卡（张）</label><input id="estRackGpu" type="number" min="0" step="1" placeholder="如：2"></div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap">
+                <span id="estRackResult" style="font-size:12.5px;color:var(--text-sub)">填入硬件参数后点击填入单价</span>
+                <button type="button" class="soft-primary" style="padding:4px 10px;font-size:12px" onclick="applyHwEstimate('rack')">计算并填入单价</button>
+              </div>
+            </div>
+            <div class="lease-preview-bar feat-lease-field rack-lease-sub" id="rackLeasePreview" style="display:none"></div>
+            <div id="rackCustomFieldsTitle" class="form-group-title" style="display:none">机房自定义扩展字段</div>
+            <div id="rackCustomFieldsWrap" style="display:contents"></div>
+          </div>
+          <div class="toolbar">
+            <button onclick="saveRackForm()">保存设备</button>
+            <button class="secondary" onclick="hideRackForm()">取消</button>
+          </div>
+          <datalist id="dlRackCab"></datalist>
+          <datalist id="dlRackBrand"></datalist>
+        </div>
+
+        <!-- 多柜并排图容器 -->
+        <div id="rackWallContainer" class="rack-wall-grid no-print" style="display:none"></div>
+
+        <!-- 自适应分屏工作区：左白底工程风立面图 + 右自适应紧凑表 -->
+        <div class="rack-workspace" id="rackWorkspace">
+          <div class="rack-cabinet-card">
+            <div class="rack-cabinet-header">
+              <div class="rack-cabinet-title">机柜立面图</div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
+                <button class="btn-clear-filter" style="padding:3px 7px;font-size:12px" onclick="exportRackPng(currentRackView)" title="导出当前机柜高清立面图 PNG 图片">导出PNG</button>
+                <button class="btn-clear-filter" style="padding:3px 7px;font-size:12px" onclick="toggleCabinetManager()">＋新增机柜</button>
+                <button class="btn-clear-filter" style="padding:3px 7px;font-size:12px;color:var(--primary);border-color:var(--primary-border);background:var(--primary-soft)" onclick="goRackAdd(currentRackView)">＋上架</button>
+              </div>
+            </div>
+            <div class="rack-tabs" id="rackCabinetTabs"></div>
+            <div class="rack-meta-strip" id="rackMetaStrip"></div>
+            <div class="rack-frame" id="rackElevationFrame"></div>
+            <p class="note" style="font-size:12px">点击已安装设备（如 6U 交换机）在右侧查看详情；点击空白 U 位可直接在该位置上架设备。</p>
+          </div>
+
+          <div id="rackRightPane" style="min-width:0">
+            <div class="rack-spotlight no-print" id="rackSelectedCard"></div>
+            <div class="panel">
+              <div class="print-sheet-header" id="rackPrintHeader">
+                <div class="print-sheet-title" id="rackPrintTitle">机房设备台账清单</div>
+                <div class="print-sheet-meta" id="rackPrintMeta"></div>
+              </div>
+              <div class="status-meta-bar" style="margin-bottom:8px">
+                <div class="summary" id="rackSummary"></div>
+                <div class="count" id="rackCount"></div>
+              </div>
+              <div class="overflow">
+                <table>
+                  <thead>
+                    <tr>
+                      <th data-sort="序号" onclick="rackSortBy('序号')" style="width:46px">序号</th>
+                      <th data-sort="起始U位" onclick="rackSortBy('起始U位')" style="width:115px">机柜与U位</th>
+                      <th data-sort="设备类型" onclick="rackSortBy('设备类型')">类型与设备名称</th>
+                      <th data-sort="品牌" onclick="rackSortBy('品牌')">品牌与型号</th>
+                      <th data-sort="SN号" onclick="rackSortBy('SN号')">SN号</th>
+                      <th data-sort="状态" onclick="rackSortBy('状态')" style="width:105px">状态/机构</th>
+                      <th data-sort="备注" onclick="rackSortBy('备注')">备注</th>
+                      <th class="no-print" style="width:136px">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rackTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <input type="file" id="openRackCsv" accept=".csv" style="display:none">
+        <input type="file" id="importRackCsv" accept=".csv" style="display:none">
+      </div>
+

@@ -1,0 +1,47 @@
+0xLedger Free Internal Use & Source-Available License
+Copyright (c) 2026 0xDarkLime (Reid Liao) · 青柠夜栈 | Dark Lime Stack · https://reidliao.dev
+
+========================================================================
+中文声明（与程序内置「关于 0xLedger」声明一致）
+========================================================================
+
+1. 允许免费使用与部署
+   本项目（0xLedger）面向个人、团队及企业内部 IT 运维免费提供。
+   您可以在个人设备或企业内部网络中自由下载、使用、备份和部署本软件，
+   也可以基于自身内部运维需求对源码进行查阅与适配修改。
+
+2. 版权与品牌标识保留
+   任何形式的传播、内部分享或二次修改版本，均须完整保留原作者署名
+   （0xDarkLime / 青柠夜栈 | Dark Lime Stack）、版权声明及本许可文件。
+
+3. 禁止未经授权的商业转售与去标识打包
+   未经作者书面授权，禁止去除、隐藏或篡改作者与品牌标识后进行二次打包、
+   转售、对外提供收费 SaaS 服务或以其他名义进行商业牟利。
+
+4. 免责声明
+   本软件按“现状（AS IS）”提供，不附带任何明示或暗示的担保。
+   作者不对因使用或无法使用本软件（包括但不限于数据丢失、业务中断等）
+   所引起的任何直接或间接损失承担责任，请务必做好定期离线备份。
+
+========================================================================
+English Summary
+========================================================================
+
+Permission is hereby granted, free of charge, to any individual or
+organization to download, use, copy, modify, and deploy this software
+for personal or internal organizational IT asset management, subject to
+the following conditions:
+
+1. Attribution: The above copyright notice, author/brand attribution
+   (0xDarkLime / Dark Lime Stack / reidliao.dev), and this license notice
+   must be retained in all copies or substantial portions of the software.
+
+2. No Commercial Repackaging or Resale: Without prior written permission
+   from the author, you may not remove or obscure author/brand notices,
+   nor repackage, redistribute for a fee, or resell this software or
+   derivative works commercially.
+
+3. Disclaimer: THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+   KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+   ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE
+   SOFTWARE.

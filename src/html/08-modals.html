@@ -1,0 +1,1144 @@
+<div class="modal-overlay" id="saveModal" role="dialog" aria-modal="true"><div class="modal-box"><h3>有未保存的改动</h3><p id="saveModalMsg">有未保存的改动，是否立即保存到 CSV？</p><div class="modal-footer"><button class="primary" onclick="saveFromModal()">立即保存到 Excel 数据</button><button class="secondary" onclick="hideSaveModal()">稍后保存</button></div></div></div>
+<div class="modal-overlay" id="confirmModal" role="dialog" aria-modal="true" onclick="if(event.target===this)hideConfirmModal()"><div class="modal-box"><h3 id="confirmModalTitle">请确认操作</h3><p id="confirmModalMsg"></p><div class="modal-footer"><button id="confirmModalOkBtn" class="danger-btn" onclick="executeConfirmModal()">确认执行</button><button class="secondary" onclick="hideConfirmModal()">取消</button></div></div></div>
+<div class="toast-box no-print" id="globalToast" role="status" aria-live="polite"></div>
+<div class="modal-overlay" id="userProfileModal" role="dialog" aria-modal="true" onclick="if(event.target===this)hideUserProfile()"><div class="modal-box modal-wide" id="userProfileBody"></div></div>
+<div class="row-popover-menu no-print" id="rowActionPopover" role="menu"></div>
+<div class="cmd-overlay no-print" id="cmdPaletteOverlay" role="dialog" aria-modal="true" aria-label="全局跨表速查与命令面板" onclick="if(event.target===this)closeCommandPalette()">
+  <div class="cmd-dialog">
+    <div class="cmd-input-row">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="cmdPaletteInput" type="text" placeholder="搜索员工姓名、域账号、SN、计算机名、机房设备、公共盘或输入命令…" autocomplete="off" oninput="_cmdActiveIdx=0;renderCommandPalette(this.value)" onkeydown="onCmdPaletteKeydown(event)">
+      <kbd>ESC</kbd>
+    </div>
+    <div class="cmd-list" id="cmdPaletteList"></div>
+    <div class="cmd-foot">
+      <span><kbd>↑</kbd> <kbd>↓</kbd> 选择 · <kbd>↵</kbd> 执行 · <kbd>ESC</kbd> 关闭</span>
+      <span>当前页筛选请按 <kbd>/</kbd></span>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay no-print" id="labelPrintModal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeLabelPrintModal()">
+  <div class="modal-box label-modal-box">
+    <div class="label-modal-head">
+      <div>
+        <h3>批量打印设备资产标签（A4 贴纸）</h3>
+        <div id="labelPrintCount" style="font-size:12.5px;color:var(--text-muted);margin-top:2px"></div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeLabelPrintModal()" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <div class="label-controls">
+      <div class="label-ctrl-group">
+        <span>排版密度：</span>
+        <select id="lblColsSel" onchange="renderLabelPrintPreview()">
+          <option value="3">标准 3 列（推荐，约 63×34mm）</option>
+          <option value="4">紧凑 4 列（适合显示器 / 外设）</option>
+        </select>
+        <span id="lblCodeModeWrap" style="display:inline-flex;align-items:center;gap:6px">
+          <span>码制：</span>
+          <select id="lblCodeMode" onchange="renderLabelPrintPreview()">
+            <option value="barcode">仅条码 (Code-128)</option>
+            <option value="qr">仅二维码 (QR)</option>
+            <option value="both">条码 + 二维码</option>
+          </select>
+        </span>
+      </div>
+      <div class="label-ctrl-group">
+        <label id="lblShowBarcodeWrap"><input type="checkbox" id="lblShowBarcode" checked onchange="renderLabelPrintPreview()"> Code-128 条码</label>
+        <label><input type="checkbox" id="lblShowUser" checked onchange="renderLabelPrintPreview()"> 使用人</label>
+        <label><input type="checkbox" id="lblShowLoc" checked onchange="renderLabelPrintPreview()"> 位置</label>
+        <label><input type="checkbox" id="lblShowDate" checked onchange="renderLabelPrintPreview()"> 出厂日期</label>
+      </div>
+    </div>
+    <div class="label-preview-scroll" id="labelPrintPreviewBody"></div>
+    <div class="modal-footer">
+      <button type="button" class="secondary" onclick="closeLabelPrintModal()">取消</button>
+      <button type="button" class="primary" onclick="executeLabelPrint()">打印资产标签</button>
+    </div>
+  </div>
+</div>
+<div id="labelPrintSheet"></div>
+
+<!-- A4 资产领用 / 退库 / 交接签收单弹窗 -->
+<div class="modal-overlay no-print" id="receiptPrintModal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeReceiptModal()">
+  <div class="modal-box receipt-modal-box">
+    <div class="label-modal-head">
+      <div>
+        <h3>A4 资产领用 / 退库 / 交接签收单</h3>
+        <div id="receiptCountHint" style="font-size:12.5px;color:var(--text-muted);margin-top:2px"></div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeReceiptModal()" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <div class="receipt-controls">
+      <label>单据类型
+        <select id="rcptType" onchange="renderReceiptPreview()">
+          <option value="领用">IT 资产领用签收单</option>
+          <option value="退库">IT 资产退库确认单</option>
+          <option value="交接">IT 资产移交交接单</option>
+        </select>
+      </label>
+      <label>抬头单位名称<input id="rcptOrg" placeholder="如：XX公司 · IT部" oninput="renderReceiptPreview()"></label>
+      <label>员工姓名<input id="rcptUser" placeholder="领用/退库/移交人" oninput="renderReceiptPreview()"></label>
+      <label>域账号<input id="rcptAccount" placeholder="选填" oninput="renderReceiptPreview()"></label>
+      <label>所属机构 / 部门<input id="rcptInst" placeholder="选填" oninput="renderReceiptPreview()"></label>
+      <label id="rcptReceiverWrap">接收 / 交接人<input id="rcptReceiver" placeholder="交接单填写接任人" oninput="renderReceiptPreview()"></label>
+      <label>IT 经办人<input id="rcptHandler" placeholder="选填" oninput="renderReceiptPreview()"></label>
+      <label>单据日期<input id="rcptDate" type="date" onchange="renderReceiptPreview()"></label>
+      <label style="grid-column:1/-1">补充说明 / 备注<input id="rcptRemark" placeholder="选填：如含电源适配器、鼠标、电脑包等配件清单" oninput="renderReceiptPreview()"></label>
+      <div class="receipt-controls-checks">
+        <label><input type="checkbox" id="rcptShowClause" checked onchange="renderReceiptPreview()"> 显示资产保管与责任条款</label>
+        <label><input type="checkbox" id="rcptShowSpec" checked onchange="renderReceiptPreview()"> 显示计算机名与配置备注</label>
+      </div>
+    </div>
+    <div class="receipt-preview-scroll" id="receiptPreviewBody"></div>
+    <div class="modal-footer">
+      <button type="button" class="secondary" onclick="closeReceiptModal()">取消</button>
+      <button type="button" class="primary" onclick="executeReceiptPrint()">打印 / 另存为 A4 PDF</button>
+    </div>
+  </div>
+</div>
+<div id="receiptPrintSheet"></div>
+
+<!-- 员工离职清退交接向导弹窗 -->
+<div class="modal-overlay no-print" id="offboardModal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeOffboardModal()">
+  <div class="modal-box offboard-modal-box">
+    <div class="label-modal-head">
+      <div>
+        <h3>员工离职清退交接向导</h3>
+        <div id="offboardSubHint" style="font-size:12.5px;color:var(--text-muted);margin-top:2px">一屏汇总该员工名下终端硬件与公共盘权限，按需逐台退库或移交接任人（两套 CSV 保持独立写入）</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeOffboardModal()" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <div class="offboard-top-bar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span><b>离职/交接员工：</b></span>
+        <select id="offboardUserSel" onchange="renderOffboardWizard(this.value)"></select>
+        <span id="offboardUserMeta" style="color:var(--text-sub);font-size:12.5px"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <input id="offboardGlobalReceiver" placeholder="统一指定接任人姓名" style="width:150px">
+        <button type="button" class="secondary" style="height:30px;padding:0 10px;font-size:12px" onclick="applyOffboardAllAction('transfer')">硬件全部移交此人</button>
+        <button type="button" class="secondary" style="height:30px;padding:0 10px;font-size:12px" onclick="applyOffboardAllAction('return')">硬件全部退库闲置</button>
+      </div>
+    </div>
+    <div class="offboard-scroll" id="offboardBody"></div>
+    <div class="modal-footer">
+      <button type="button" class="secondary" id="btnOffboardSmbScript" onclick="sendOffboardDrivesToSmb()" title="将勾选的公共盘权限一键带入 SMB 多盘删权脚本">带入 SMB 生成删权脚本</button>
+      <button type="button" class="secondary feat-receipt-only" id="btnOffboardPrintReceipt" onclick="printOffboardReceipt()">先打印交接/退库签收单</button>
+      <button type="button" class="secondary" onclick="closeOffboardModal()">取消</button>
+      <button type="button" class="danger-btn" id="btnExecOffboard" onclick="executeOffboardWizard()">确认执行清退与移交</button>
+    </div>
+  </div>
+</div>
+
+<!-- CSV 追加导入差异预览弹窗 -->
+<div class="modal-overlay no-print" id="csvImportPreviewModal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeCsvImportPreview()">
+  <div class="modal-box import-preview-box">
+    <div class="label-modal-head">
+      <div>
+        <h3>CSV 导入前差异预览</h3>
+        <div id="csvImportFileLabel" style="font-size:12.5px;color:var(--text-muted);margin-top:2px"></div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeCsvImportPreview()" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <div class="import-preview-stats" id="csvImportStats"></div>
+    <div class="import-preview-scroll" id="csvImportPreviewTable"></div>
+    <div class="import-mode-bar">
+      <label><input type="radio" name="csvImportDupMode" value="skip" checked> 跳过重复 SN，仅追加新增行（推荐）</label>
+      <label><input type="radio" name="csvImportDupMode" value="update"> 用导入行更新重复 SN 的现有记录，并追加新增行</label>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="secondary" onclick="closeCsvImportPreview()">取消</button>
+      <button type="button" class="primary" id="btnConfirmCsvImport" onclick="confirmCsvImportAppend()">确认执行导入</button>
+    </div>
+  </div>
+</div>
+<!-- 首次启动使用须知与防冲突提醒弹窗 -->
+<div class="modal-overlay no-print" id="usageNoticeModal" role="dialog" aria-modal="true" aria-label="工作台使用须知与运维提醒" onclick="if(event.target===this)closeUsageNoticeModal(true)">
+  <div class="modal-box notice-modal-box">
+    <div class="notice-head">
+      <div>
+        <div class="notice-head-title">
+          <span>0xLedger · 使用须知</span>
+          <span class="notice-badge">v6.0.1</span>
+        </div>
+        <div class="notice-head-sub">纯本地离线运行，零服务器依赖。正式投入使用前请花 20 秒了解以下关键事项：</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeUsageNoticeModal(true)" title="关闭（Esc）" aria-label="关闭使用须知">×</button>
+    </div>
+    <div class="notice-body">
+      <div class="notice-list">
+        <div class="notice-item notice-priority">
+          <div class="notice-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div>
+            <div class="notice-item-title">多人协作防冲突（共享盘目录软锁 + 行级三方合并）</div>
+            <div class="notice-item-desc">多人共用同一局域网 SMB 公共盘目录时，<strong>无需登录密码</strong>：点击顶栏「协作」胶囊可设置本机署名并一键申请/释放目录编辑软锁（<code>.0xledger.lock.json</code>，3 分钟无活跃自动解锁防死锁）；若两人同时修改并保存，系统会自动执行<strong>行级三方合并（3-Way Merge）</strong>——修改不同行/不同字段直接无损合并，仅在同时改动同一行同一字段时弹窗裁决。</div>
+          </div>
+        </div>
+        <div class="notice-item">
+          <div class="notice-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+          <div>
+            <div class="notice-item-title">浏览器选择与本地直写</div>
+            <div class="notice-item-desc">日常编辑与附件归档强烈推荐使用 <strong>Edge 或 Chrome</strong>（点击右上角「一键加载文件夹」即可原地直写 CSV 与 <code>附件/</code> 目录）；macOS Safari 受系统安全限制更适合临时查阅。</div>
+          </div>
+        </div>
+        <div class="notice-item">
+          <div class="notice-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg></div>
+          <div>
+            <div class="notice-item-title">请勿用 Excel 直接覆盖保存原 CSV</div>
+            <div class="notice-item-desc">Excel 直接保存容易改变 UTF-8 编码或把纯数字 SN、日期自动改写格式；日常维护请在工作台内完成，汇报统计优先使用内置「导出 Excel（.xlsx）」。</div>
+          </div>
+        </div>
+        <div class="notice-item">
+          <div class="notice-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+          <div>
+            <div class="notice-item-title">换机与定期备份“三件套”</div>
+            <div class="notice-item-desc">定期备份或换电脑时，请一并保留 <strong>CSV 台账 + <code>附件/</code> 照片目录 + 系统配置 JSON</strong>（在「系统设置 → 备份与重置」一键导出，新电脑导入即可完整还原模块开关、机柜结构与命名规则）。</div>
+          </div>
+        </div>
+        <div class="notice-item">
+          <div class="notice-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10"/></svg></div>
+          <div>
+            <div class="notice-item-title">附件照片体积 &amp; 高频快捷键</div>
+            <div class="notice-item-desc">设备照片自动按 SN 归档在 <code>附件/</code>，建议单张控制在 2MB 以内以便同步。常用快捷键：<kbd>Ctrl+K</kbd>/<kbd>⌘K</kbd> 全局跨表速查、<kbd>/</kbd> 当前页筛选、<kbd>Ctrl+S</kbd> 保存、<kbd>Ctrl+Z</kbd> 撤销。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notice-foot">
+      <label class="notice-dontshow">
+        <input type="checkbox" id="usageNoticeDontShow" checked>
+        <span>本次版本不再自动弹出（可从页脚「使用须知」随时查看）</span>
+      </label>
+      <button type="button" class="primary" onclick="closeUsageNoticeModal(true)">我知道了，开始使用</button>
+    </div>
+  </div>
+</div>
+<!-- 关于 0xLedger 弹窗 -->
+<div class="modal-overlay no-print" id="aboutModal" role="dialog" aria-modal="true" aria-label="关于 0xLedger" onclick="if(event.target===this)closeAboutModal()">
+  <div class="modal-box about-modal-box">
+    <div class="about-hero">
+      <div class="about-hero-left">
+        <span class="about-logo-lg" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="38" height="38"><circle cx="24.5" cy="7.5" r="2.7" fill="#10b981"/><text x="5.2" y="21.8" fill="#fafafa" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14" font-weight="800" letter-spacing="-0.6">0x</text></svg>
+        </span>
+        <div>
+          <div class="about-title-row">
+            <span class="about-title-name">0xLedger</span>
+            <span class="ver-badge">v6.0.1</span>
+          </div>
+          <div class="about-title-sub">IT 资产台账 · Local IT Asset Ledger</div>
+        </div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeAboutModal()" title="关闭（Esc）" aria-label="关闭关于弹窗">×</button>
+    </div>
+    <div class="about-body">
+      <p><b>0xLedger</b> 是一套面向 IT 运维与中小团队的纯本地离线资产台账，单文件 HTML + 本地 CSV 即可运行——不联网、不装服务器、不建数据库，打开浏览器就能记。</p>
+      <p>核心涵盖终端资产全周期管理（自定义字段与内置字段改名、PowerShell 本机采集、批量 SN 一键入库、工位盘点、员工离职清退、A4 签收单、维保 / 借用提醒、条码 / 二维码标签打印），并内置按性能配置与时长的设备租赁计费对账、机房机柜可视化立面图、公共盘权限对账与 SMB 脚本、软件证书耗材模块（均可按需开关），支持操作审计日志与整套工作台一键 ZIP 备份。</p>
+      <div class="about-tags">
+        <span class="about-tag"><i></i>单文件纯本地离线</span>
+        <span class="about-tag"><i></i>自定义字段与别名</span>
+        <span class="about-tag"><i></i>设备租赁按配置计费</span>
+        <span class="about-tag"><i></i>机房机柜立面图</span>
+        <span class="about-tag"><i></i>离职清退与 A4 签收</span>
+        <span class="about-tag"><i></i>一键 ZIP 整套备份</span>
+      </div>
+      <div class="about-trust-card">
+        <div class="about-trust-head">
+          <span class="about-trust-badge">✓ CSP 零外连保护已生效</span>
+          <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted)">connect-src 'none'</span>
+        </div>
+        <div class="about-trust-desc">
+          <div><b>企业内网安全审计：</b>本页内置严格 <code>Content-Security-Policy</code>（物理禁用 <code>fetch / XHR / WebSocket</code> 外连），所有 CSV、附件、草稿与审计均纯本地运行。发布包随附 <code>0xLedger.sha256</code>，可用 <code>shasum -a 256 0xLedger.html</code> 或 <code>certutil -hashfile 0xLedger.html SHA256</code> 校验完整性。</div>
+          <div style="margin-top:4px"><b>使用授权声明：</b>面向个人与企业内部 IT 运维<b>免费使用</b>；欢迎内部分享部署，请勿去除作者与品牌标识后进行二次商业打包售卖。</div>
+        </div>
+      </div>
+      <div class="about-meta-card">
+        <div class="about-meta-item">
+          <span>出品</span>
+          <b>青柠夜栈 | Dark Lime Stack</b>
+        </div>
+        <div class="about-meta-item">
+          <span>作者</span>
+          <b style="font-family:var(--font-mono)">0xDarkLime</b>
+        </div>
+        <div class="about-meta-item" style="grid-column:1/-1">
+          <span>博客主页</span>
+          <a href="https://reidliao.dev" target="_blank" rel="noopener noreferrer" style="font-family:var(--font-mono)">https://reidliao.dev</a>
+        </div>
+        <div class="about-copy-line">© 2026 0xLedger by 0xDarkLime · 青柠夜栈 | Dark Lime Stack · reidliao.dev</div>
+      </div>
+    </div>
+    <div class="about-foot">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button type="button" class="secondary" onclick="closeAboutModal();openOnboardingWizard(true)">15 秒场景定制向导</button>
+        <button type="button" class="secondary" onclick="closeAboutModal();openUsageNoticeModal()">查看使用须知</button>
+        <button type="button" class="secondary" onclick="closeAboutModal();navAction('donate')">打赏支持</button>
+      </div>
+      <button type="button" class="primary" onclick="closeAboutModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 打赏二维码放大弹窗 -->
+<div class="modal-overlay no-print" id="donateQrModal" role="dialog" aria-modal="true" aria-label="扫码打赏" onclick="if(event.target===this)closeDonateQrZoom()">
+  <div class="modal-box donate-zoom-box">
+    <div class="donate-zoom-head">
+      <div class="donate-zoom-title" id="donateZoomTitle">扫码打赏</div>
+      <button type="button" class="notice-close-btn" onclick="closeDonateQrZoom()" title="关闭（Esc）" aria-label="关闭二维码放大弹窗">×</button>
+    </div>
+    <div class="donate-zoom-body">
+      <div class="donate-zoom-qr">
+        <img id="donateZoomImg" alt="打赏二维码放大预览">
+      </div>
+      <p class="donate-zoom-hint" id="donateZoomHint">请使用手机扫码后输入任意金额完成打赏</p>
+    </div>
+    <div class="donate-zoom-foot">
+      <button type="button" class="secondary" id="donateZoomDownloadBtn" onclick="downloadDonateQr(_activeDonateZoomPlat || 'zfb')">保存二维码</button>
+      <button type="button" class="primary" onclick="closeDonateQrZoom()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 右侧滑出：资产快速编辑抽屉（不丢失列表滚动位置） -->
+<div class="drawer-overlay no-print" id="assetQuickDrawer" role="dialog" aria-modal="true" aria-label="快速编辑资产" onclick="if(event.target===this)closeQuickEditDrawer()">
+  <div class="drawer-panel">
+    <div class="drawer-head">
+      <div style="min-width:0">
+        <div class="drawer-title"><span id="qdTitle">快速编辑</span><span class="ver-badge" id="qdNoBadge">#0</span></div>
+        <div class="drawer-sub" id="qdSub">—</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+        <button type="button" class="secondary" style="height:28px;padding:0 9px;font-size:12px" onclick="switchDrawerToFullForm()">完整表单 / 传照</button>
+        <button type="button" class="notice-close-btn" onclick="closeQuickEditDrawer()" title="关闭（Esc）" aria-label="关闭快速编辑抽屉">×</button>
+      </div>
+    </div>
+    <div class="drawer-body">
+      <input type="hidden" id="qdEditNo" value="">
+      <div class="drawer-sec">
+        <div class="drawer-sec-title"><span>高频字段与使用人</span><span id="qdMsg" style="color:var(--danger);font-weight:500"></span></div>
+        <div class="drawer-grid">
+          <div><label>状态</label><select id="qdStatus"></select></div>
+          <div><label>机构 / 部门</label><input id="qdInst" list="dlInst"></div>
+          <div><label>使用人</label><input id="qdUser" list="dlQdUser" placeholder="留空表示未分配" onchange="autoFillQdAccount()"></div>
+          <div><label>域账号</label><input id="qdDomain"></div>
+          <div><label>计算机名</label><input id="qdComp"></div>
+          <div><label>工位 / 存放位置</label><input id="qdLoc" list="dlLoc"></div>
+          <div><label>型号</label><input id="qdModel" list="dlModel"></div>
+          <div><label>SN号</label><input id="qdSn"></div>
+        </div>
+      </div>
+      <div class="drawer-sec">
+        <div class="drawer-sec-title"><span>硬件配置与维保</span></div>
+        <div class="drawer-grid">
+          <div><label>内存</label><input id="qdMem" list="dlMem"></div>
+          <div><label>CPU</label><input id="qdCpu" list="dlCpu"></div>
+          <div><label>硬盘</label><input id="qdDisk" list="dlDisk"></div>
+          <div><label>显卡</label><input id="qdGpu" list="dlGpu"></div>
+          <div><label>保修到期日</label><input id="qdWarranty" type="date"></div>
+          <div><label>借用归还日</label><input id="qdBorrowDue" type="date"></div>
+        </div>
+      </div>
+      <div class="drawer-sec feat-lease-only" id="qdLeaseSec">
+        <div class="drawer-sec-title"><span>权属与租赁计费</span><button type="button" class="btn-clear-filter" id="qdBtnReturnLease" style="display:none;height:22px;padding:0 8px;font-size:11.5px" onclick="openReturnLeaseFromDrawer()">办理退租</button></div>
+        <div class="drawer-grid">
+          <div><label>设备权属</label><select id="qdOwnership" onchange="toggleQdLeaseSub()"><option value="自有">自有设备</option><option value="租用">租用设备</option></select></div>
+          <div class="qd-lease-sub" style="display:none"><label>租赁商</label><input id="qdVendor" list="dlLeaseVendor"></div>
+          <div class="qd-lease-sub" style="display:none"><label>计费方式</label><select id="qdLeaseCycle"><option value="按月">按月</option><option value="按天">按天</option><option value="按小时">按小时</option></select></div>
+          <div class="qd-lease-sub" style="display:none"><label>租赁单价（元）</label><input id="qdLeasePrice" type="number" min="0" step="0.01"></div>
+          <div class="qd-lease-sub" style="display:none"><label>起租日期</label><input id="qdLeaseStart" type="date"></div>
+          <div class="qd-lease-sub" style="display:none"><label>租期到期日</label><input id="qdLeaseDue" type="date"></div>
+          <div class="qd-lease-sub full" style="display:none"><label>退租日期（留空=在租中）</label><input id="qdLeaseEnd" type="date"></div>
+        </div>
+      </div>
+      <div class="drawer-sec feat-finance-only" id="qdFinanceSec" style="display:none">
+        <div class="drawer-sec-title"><span>轻财务与折旧信息（自有设备）</span></div>
+        <div class="drawer-grid">
+          <div><label>财务固定资产编号</label><input id="qdFinAssetNo" placeholder="如：FA-2026-0018"></div>
+          <div><label>采购原值（元）</label><input id="qdFinCost" type="number" min="0" step="0.01" placeholder="如：6499"></div>
+          <div><label>采购入账日期</label><input id="qdFinDate" type="date"></div>
+          <div><label>采购供应商</label><input id="qdFinSupplier" list="dlFinSupplier" placeholder="如：京东企业购"></div>
+        </div>
+      </div>
+      <div class="drawer-sec" id="qdCustomSec" style="display:none">
+        <div class="drawer-sec-title"><span>自定义扩展字段</span></div>
+        <div class="drawer-grid" id="qdCustomGrid"></div>
+      </div>
+      <div class="drawer-sec">
+        <div class="drawer-sec-title"><span>备注、流转与维修记录</span></div>
+        <div class="drawer-grid">
+          <div class="full"><label>备注</label><textarea id="qdNote" rows="2"></textarea></div>
+          <div class="full">
+            <label>维修 / 故障记录</label>
+            <textarea id="qdRepairLog" rows="2" placeholder="每次维修记录自动按分号追加"></textarea>
+            <div class="repair-quick-row">
+              <input id="qdRepairDate" type="date">
+              <input id="qdRepairDesc" placeholder="故障/处理说明…">
+              <input id="qdRepairCost" type="number" min="0" step="1" placeholder="费用">
+              <button type="button" class="secondary" onclick="appendQuickRepair('drawer')">＋ 追加</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <datalist id="dlQdUser"></datalist>
+    </div>
+    <div class="drawer-foot">
+      <span style="font-size:12px;color:var(--text-muted)">变更使用人时自动追加流转记录</span>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="secondary" onclick="closeQuickEditDrawer()">取消</button>
+        <button type="button" class="primary" onclick="saveQuickEditDrawer()">保存修改</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 机柜重命名弹窗（替代浏览器原生 prompt / alert） -->
+<div class="modal-overlay no-print" id="cabinetRenameModal" role="dialog" aria-modal="true" aria-label="重命名机柜" onclick="if(event.target===this)closeCabinetRenameModal()">
+  <div class="modal-box" style="max-width:420px">
+    <h3 style="margin:0 0 6px;font-size:15px">重命名机柜</h3>
+    <p class="note" id="cabRenameDesc" style="margin:0 0 12px">该机柜下所有已上架设备会自动同步更新所属机柜名称。</p>
+    <input type="hidden" id="cabRenameIdx" value="-1">
+    <div>
+      <label style="display:block;font-size:12.5px;margin-bottom:5px;color:var(--text-sub)">新机柜名称 <b>*</b></label>
+      <input id="cabRenameInput" style="width:100%" placeholder="如：核心机柜 A01" onkeydown="if(event.key==='Enter')confirmCabinetRename()">
+    </div>
+    <div class="msg" id="cabRenameMsg" style="margin-top:6px"></div>
+    <div class="modal-footer">
+      <button type="button" class="secondary" onclick="closeCabinetRenameModal()">取消</button>
+      <button type="button" class="primary" onclick="confirmCabinetRename()">确认重命名</button>
+    </div>
+  </div>
+</div>
+
+<!-- 租用设备一键办理退租弹窗（含锁定最终费用与打印归还确认单） -->
+<div class="modal-overlay no-print" id="returnLeaseModal" role="dialog" aria-modal="true" aria-label="办理租用设备退租" onclick="if(event.target===this)closeReturnLeaseModal()">
+  <div class="modal-box" style="max-width:520px">
+    <h3 style="margin:0 0 4px;font-size:15.5px">办理租用设备退租 / 归还</h3>
+    <p class="note" id="rlDeviceInfo" style="margin:0 0 12px">—</p>
+    <input type="hidden" id="rlSrc" value="asset">
+    <input type="hidden" id="rlNo" value="">
+    <div class="drawer-grid">
+      <div><label>退租 / 归还日期 <b>*</b></label><input id="rlReturnDate" type="date" onchange="updateReturnLeasePreview()"></div>
+      <div><label>退租后设备状态</label><select id="rlNextStatus"><option value="退域">退域（已归还租赁商）</option><option value="闲置">闲置（暂放库房待寄回）</option><option value="下架">下架（机房设备适用）</option></select></div>
+      <div class="full"><label>退租交接备注（将记入流转记录与确认单）</label><input id="rlNote" placeholder="如：配件齐全，已快递顺丰寄回租赁商，验收无损"></div>
+    </div>
+    <div class="lease-preview-bar" id="rlFeePreview" style="margin-top:12px"></div>
+    <div class="msg" id="rlMsg" style="margin-top:6px"></div>
+    <div class="modal-footer" style="justify-content:space-between">
+      <button type="button" class="secondary" onclick="closeReturnLeaseModal()">取消</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="secondary" onclick="confirmReturnLease(false)">仅确认退租</button>
+        <button type="button" class="primary" onclick="confirmReturnLease(true)">确认退租并打印归还单</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Excel 直接粘贴导入 + 自由列映射向导弹窗 -->
+<div class="modal-overlay no-print" id="excelPasteImportModal" role="dialog" aria-modal="true" aria-label="从 Excel 粘贴导入并映射列" onclick="if(event.target===this)closeExcelPasteImportModal()">
+  <div class="modal-box paste-import-box">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px">
+      <div>
+        <h3 id="excelPasteTitle" style="margin:0;font-size:15.5px">从 Excel 粘贴导入（自由列映射向导）</h3>
+        <p id="excelPasteSub" class="note" style="margin:2px 0 0">直接在 Excel / WPS 中复制带表头的多行数据粘贴到下方，系统自动识别列名并支持自由映射或一键新建自定义字段。</p>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeExcelPasteImportModal()" title="关闭（Esc）">×</button>
+    </div>
+    <div>
+      <textarea id="excelPasteRaw" rows="5" style="width:100%;font-family:var(--font-mono);font-size:12px;padding:8px 10px;border:1px solid var(--input-border);border-radius:8px;background:var(--subtle-bg);color:var(--text)" placeholder="直接按 Ctrl+V / ⌘+V 粘贴从 Excel 复制的表格（第一行为表头，支持制表符 Tab 或逗号分隔）…" oninput="parseExcelPasteTable()"></textarea>
+    </div>
+    <div id="excelPasteStep2" style="display:none;margin-top:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <b style="font-size:13px" id="excelPasteSummary">已识别 0 列 · 0 行数据</b>
+        <div style="display:flex;align-items:center;gap:10px;font-size:12.5px">
+          <label style="margin:0;display:inline-flex;align-items:center;gap:5px"><span id="excelPasteDupLabel">重复记录处理：</span>
+            <select id="excelPasteDupMode" style="height:28px;font-size:12px;padding:0 6px">
+              <option value="skip">跳过重复记录（保护已有数据）</option>
+              <option value="update">用导入行更新已有记录</option>
+              <option value="append">全部作为新行追加</option>
+            </select>
+          </label>
+          <label id="excelPasteDefCatWrap" style="margin:0;display:inline-flex;align-items:center;gap:5px"><span id="excelPasteDefCatLabel">默认类别：</span>
+            <input id="excelPasteDefCat" value="主机" style="width:82px;height:28px;font-size:12px;padding:0 6px">
+          </label>
+        </div>
+      </div>
+      <div class="paste-map-grid" id="excelPasteMapGrid"></div>
+      <div style="margin-top:10px">
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:5px">导入效果预览（前 5 行）：</div>
+        <div class="overflow" style="max-height:170px;border:1px solid var(--border);border-radius:8px">
+          <table><thead id="excelPastePrevHead"></thead><tbody id="excelPastePrevBody"></tbody></table>
+        </div>
+      </div>
+    </div>
+    <div class="msg" id="excelPasteMsg" style="margin-top:8px"></div>
+    <div class="modal-footer">
+      <button type="button" class="secondary" onclick="document.getElementById('excelPasteRaw').value='';parseExcelPasteTable()">清空内容</button>
+      <button type="button" class="secondary" onclick="closeExcelPasteImportModal()">取消</button>
+      <button type="button" class="primary" id="btnConfirmExcelPaste" onclick="confirmExcelPasteImport()" disabled>确认导入资产台账</button>
+    </div>
+  </div>
+</div>
+
+<!-- 批量粘贴 SN 一键入库弹窗 -->
+<div class="modal-overlay no-print" id="batchSnModal" role="dialog" aria-modal="true" aria-label="批量粘贴 SN 一键入库" onclick="if(event.target===this)closeBatchSnModal()">
+  <div class="modal-box batch-sn-modal-box">
+    <div class="label-modal-head">
+      <div>
+        <h3>批量粘贴 SN 一键入库</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">新采购多台同款设备时，填一次公共配置并粘贴多行 SN 号，一键生成在库台账（支持 Ctrl+Z 撤销）</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeBatchSnModal()" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <div class="batch-sn-grid">
+      <div><label>设备类别 *</label><input id="bsCat" list="bsCatList" value="主机" placeholder="主机 / 笔记本 / 显示器"><datalist id="bsCatList"><option value="主机"><option value="笔记本"><option value="显示器"><option value="打印机"><option value="扫描仪"></datalist></div>
+      <div><label>所属机构 *</label><input id="bsInst" list="bsInstList" placeholder="如：总公司"><datalist id="bsInstList"></datalist></div>
+      <div><label>初始状态</label><select id="bsStatus"><option value="闲置" selected>闲置（待领用）</option><option value="在用">在用</option><option value="备机">备机</option></select></div>
+      <div><label>品牌</label><input id="bsBrand" list="bsBrandList" placeholder="如：Lenovo / HP"><datalist id="bsBrandList"></datalist></div>
+      <div><label>型号</label><input id="bsModel" placeholder="如：启天M450"></div>
+      <div><label>出厂日期</label><input id="bsDate" type="date"></div>
+      <div><label>系统</label><input id="bsSys" value="Windows 11" placeholder="显示器可留空"></div>
+      <div><label>内存</label><input id="bsMem" placeholder="如：16G"></div>
+      <div><label>存放位置</label><input id="bsLoc" placeholder="如：IT库房 A架"></div>
+      <div class="feat-warranty-field"><label>保修到期</label><input id="bsWarranty" type="date"></div>
+      <div style="grid-column:span 2"><label>统一备注</label><input id="bsNote" placeholder="如：2026Q4新购批次"></div>
+    </div>
+    <div style="margin-top:12px">
+      <label style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--text-sub)">
+        <span>粘贴 SN 号列表（每行一个，也支持逗号 / 制表符分隔，自动去重）</span>
+        <label style="display:inline-flex;align-items:center;gap:5px;font-weight:500;cursor:pointer"><input type="checkbox" id="bsAutoComp" style="width:auto;margin:0"> 自动按命名规则生成计算机名</label>
+      </label>
+      <textarea id="bsSnInput" class="batch-sn-ta" rows="6" placeholder="示例：&#10;SN20260001&#10;SN20260002&#10;SN20260003" oninput="previewBatchSnLines()"></textarea>
+      <div class="batch-sn-preview" id="bsSnPreview"><span>等待粘贴 SN 号…</span><span></span></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="secondary" onclick="closeBatchSnModal()">取消</button>
+      <button type="button" class="primary" id="btnExecBatchSn" onclick="executeBatchSnImport()">确认批量入库</button>
+    </div>
+  </div>
+</div>
+
+<!-- 软件授权 / 域名证书 / IT 耗材 新增/编辑弹窗 -->
+<div class="modal-overlay no-print" id="opsEditModal" role="dialog" aria-modal="true" aria-label="编辑软件证书或耗材条目" onclick="if(event.target===this)closeOpsEditModal()">
+  <div class="modal-box ops-modal-box">
+    <div class="label-modal-head">
+      <div>
+        <h3 id="opsModalTitle">新增条目</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">支持管理软件 License 到期、SSL 证书 / 域名续费以及 IT 耗材低库存预警</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeOpsEditModal()" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <input type="hidden" id="opsEditNo">
+    <div class="batch-sn-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div><label>分类 *</label><select id="opsInCat"><option value="软件授权">软件授权</option><option value="域名证书">域名证书</option><option value="IT耗材">IT耗材</option></select></div>
+      <div><label>名称 / 项目 *</label><input id="opsInName" placeholder="如：Microsoft 365 E3 / *.company.com SSL / 惠普硒鼓"></div>
+      <div><label>供应商 / 来源</label><input id="opsInVendor" placeholder="如：阿里云 / 京东企采 / 微软"></div>
+      <div><label>到期日（耗材可留空）</label><input id="opsInExpire" type="date"></div>
+      <div><label>数量 / 余量（授权席位或耗材库存）</label><input id="opsInQty" type="number" min="0" value="1"></div>
+      <div><label>低库存预警阈值（耗材用，0 为不预警）</label><input id="opsInMin" type="number" min="0" value="0"></div>
+      <div><label>负责人</label><input id="opsInOwner" placeholder="如：IT运维 / 张三"></div>
+      <div><label>状态</label><select id="opsInStatus"><option value="正常">正常</option><option value="待续费">待续费</option><option value="已停用">已停用</option></select></div>
+      <div style="grid-column:1/-1"><label>关联系统 / 备注</label><input id="opsInNote" placeholder="如：绑定账号、续费金额、适用打印机型号等"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="secondary" onclick="closeOpsEditModal()">取消</button>
+      <button type="button" class="primary" onclick="saveOpsItem()">保存条目</button>
+    </div>
+  </div>
+</div>
+
+<!-- 全局操作审计日志弹窗 -->
+<div class="modal-overlay no-print" id="auditLogModal" role="dialog" aria-modal="true" aria-label="全局操作审计日志" onclick="if(event.target===this)closeAuditLogModal()">
+  <div class="modal-box audit-modal-box">
+    <div class="label-modal-head">
+      <div>
+        <h3>全局操作审计日志</h3>
+        <div id="auditLogMeta" style="font-size:12.5px;color:var(--text-muted);margin-top:2px">自动记录本机关键台账操作流水（最多保留最近 500 条）</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeAuditLogModal()" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <div class="audit-toolbar">
+      <div class="seg-control" id="auditSourceSeg" style="flex-shrink:0">
+        <button type="button" id="auditSrcLocalBtn" class="active" onclick="switchAuditLogSource('local')">本机 IndexedDB</button>
+        <button type="button" id="auditSrcSharedBtn" onclick="switchAuditLogSource('shared')">共享目录团队日志</button>
+      </div>
+      <input id="auditKw" placeholder="搜索操作详情 / SN / 姓名…" style="flex:1;min-width:160px" oninput="renderAuditLogTable()">
+      <select id="auditModFilter" onchange="renderAuditLogTable()">
+        <option value="">全部模块</option>
+        <option value="终端资产">终端资产</option>
+        <option value="机房机柜">机房机柜</option>
+        <option value="公共盘">公共盘</option>
+        <option value="软件耗材">软件耗材</option>
+        <option value="多人协作">多人协作</option>
+        <option value="系统备份">系统备份</option>
+        <option value="工作区">工作区</option>
+      </select>
+      <button type="button" class="secondary" style="height:34px;padding:0 12px" onclick="exportAuditLogCsv()">导出日志 CSV</button>
+      <button type="button" class="danger" id="auditClearBtn" style="height:34px;padding:0 12px" onclick="clearAuditLog()">清空本机日志</button>
+    </div>
+    <div class="audit-scroll">
+      <table>
+        <thead><tr><th style="width:142px">时间</th><th style="width:92px">操作人</th><th style="width:82px">模块</th><th style="width:106px">操作</th><th>明细说明</th></tr></thead>
+        <tbody id="auditLogBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 轻量多人协作与本机署名中心弹窗（无需账号密码登录） -->
+<div class="modal-overlay no-print" id="collabCenterModal" role="dialog" aria-modal="true" aria-label="多人协作与本机署名" onclick="if(event.target===this)closeCollabCenterModal()">
+  <div class="modal-box collab-panel-box">
+    <div class="label-modal-head">
+      <div>
+        <h3>多人协作与本机署名</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;line-height:1.5">无需账号密码登录；自动记住本机操作人称呼，配合公共盘软锁与行级三方合并防覆盖</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeCollabCenterModal()" title="关闭（Esc）" aria-label="关闭多人协作与本机署名">×</button>
+    </div>
+    <div style="margin-top:12px">
+      <label for="collabOperatorInput" style="display:block;font-size:12.5px;font-weight:600;color:var(--text-sub)">本机操作人署名（用于软锁提示与审计日志）</label>
+      <div class="collab-op-row">
+        <input id="collabOperatorInput" maxlength="32" placeholder="如：张三 / 李四-桌面运维" onkeydown="if(event.key==='Enter')saveCollabOperatorFromModal()">
+        <button type="button" class="primary" style="height:34px;padding:0 14px" onclick="saveCollabOperatorFromModal()">保存署名</button>
+      </div>
+    </div>
+    <div class="collab-status-card" id="collabModalStatusCard">
+      <div class="collab-status-head">
+        <span id="collabModalLockTitle">公共盘目录编辑软锁状态</span>
+        <span id="collabModalLockBadge" class="merge-pill">检测中…</span>
+      </div>
+      <div class="collab-status-meta" id="collabModalLockMeta">尚未挂载工作台文件夹。</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" id="collabModalLockBtns"></div>
+    </div>
+    <ul class="collab-tip-list">
+      <li><b>公共盘编辑软锁</b>：在挂载目录自动维护 <code>.0xledger.lock.json</code> 租约文件，持有者每 25 秒自动续期；超时未活跃自动解锁，杜绝忘记关网页导致的死锁。</li>
+      <li><b>行级三方自动合并</b>：即使两人同时编辑并保存，修改不同行或不同字段时会自动无损合并；仅在同一行同一字段同时被改时弹窗二选一。</li>
+      <li><b>共享目录建议</b>：推荐使用局域网 SMB 公共盘，不建议在 OneDrive / 坚果云同步目录里多人同时编辑。</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 首次申请编辑锁时的极简署名小弹窗（无密码，填一次永久记住） -->
+<div class="modal-overlay no-print" id="operatorPromptModal" role="dialog" aria-modal="true" aria-label="设置本机操作人署名" onclick="if(event.target===this)closeOperatorPromptModal(true)">
+  <div class="modal-box" style="max-width:420px;width:92vw;padding:20px 22px;border-radius:14px">
+    <div class="label-modal-head">
+      <div>
+        <h3 style="margin:0">请填写你的操作人称呼</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;line-height:1.5">无需密码，仅用于提示同事“谁正在编辑”及记录审计日志，本机自动记住。</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeOperatorPromptModal(true)" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <div style="margin-top:14px">
+      <input id="operatorPromptInput" maxlength="32" placeholder="如：张三 / 王工（按回车确认）" style="width:100%;height:36px;padding:0 11px;border:1px solid var(--input-border);border-radius:8px;background:var(--card);color:var(--text);font-size:13.5px" onkeydown="if(event.key==='Enter')confirmOperatorPromptModal()">
+    </div>
+    <div class="modal-footer" style="margin-top:14px">
+      <button type="button" class="secondary" onclick="closeOperatorPromptModal(true)">取消</button>
+      <button type="button" class="primary" onclick="confirmOperatorPromptModal()">确认并继续</button>
+    </div>
+  </div>
+</div>
+
+<!-- 三方行级合并冲突解决弹窗 -->
+<div class="modal-overlay no-print" id="mergeConflictModal" role="dialog" aria-modal="true" aria-label="协作冲突解决" onclick="if(event.target===this)cancelMergeConflictModal()">
+  <div class="modal-box merge-modal-box">
+    <div class="label-modal-head">
+      <div>
+        <h3 id="mergeConflictTitle">发现协作字段冲突，请选择保留方案</h3>
+        <div id="mergeConflictSub" style="font-size:12.5px;color:var(--text-muted);margin-top:3px;line-height:1.5">其余未冲突的行与字段已自动无损合并，仅需对以下冲突项做出选择。</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="cancelMergeConflictModal()" title="取消保存（Esc）" aria-label="关闭冲突解决弹窗">×</button>
+    </div>
+    <div class="merge-summary-bar">
+      <div class="merge-summary-pills" id="mergeSummaryPills"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="secondary" style="height:28px;padding:0 10px;font-size:12px" onclick="selectAllMergeChoices('mine')">全部保留我的</button>
+        <button type="button" class="secondary" style="height:28px;padding:0 10px;font-size:12px" onclick="selectAllMergeChoices('theirs')">全部采纳磁盘最新</button>
+      </div>
+    </div>
+    <div class="merge-conflict-list" id="mergeConflictList"></div>
+    <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:14px">
+      <button type="button" class="secondary" onclick="exportMineBackupFromConflict()">先导出我的当前 CSV 备份</button>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="secondary" onclick="cancelMergeConflictModal()">取消保存</button>
+        <button type="button" class="primary" onclick="confirmMergeConflictModal()">按所选方案合并并保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新员工入职一键配发向导弹窗 -->
+<div class="modal-overlay no-print" id="onboardModal" role="dialog" aria-modal="true" aria-label="新员工入职一键配发向导" onclick="if(event.target===this)closeOnboardModal()">
+  <div class="modal-box wizard-box">
+    <div class="label-modal-head">
+      <div>
+        <h3>新员工入职一键配发向导</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;line-height:1.5">填写一次新员工信息，从闲置/备用库存勾选电脑与显示器、顺带开通公共盘权限，并一键生成 A4 领用签收单（支持 Ctrl+Z 撤销）。</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeOnboardModal()" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <div class="wizard-form-grid">
+      <div><label>员工姓名 *</label><input id="obUser" placeholder="如：王小明"></div>
+      <div><label>域账号 / 工号</label><input id="obAccount" placeholder="如：wangxm"></div>
+      <div><label>所属机构 / 部门</label><input id="obInst" list="obInstList" placeholder="如：总公司"><datalist id="obInstList"></datalist></div>
+      <div><label>工位 / 存放位置</label><input id="obLoc" placeholder="如：5F-A12"></div>
+      <div><label>领用日期</label><input id="obDate" type="date"></div>
+      <div style="grid-column:span 3"><label>领用备注（记入流转记录与签收单）</label><input id="obNote" placeholder="如：新员工入职配发，含电源适配器、鼠标与电脑包"></div>
+    </div>
+
+    <div class="wizard-sec-title">
+      <span>一、选择要配发的库存设备（已选 <b id="obSelectedDevCnt">0</b> 台）</span>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-weight:500;font-size:12px;margin:0;cursor:pointer"><input type="checkbox" id="obOnlyIdle" checked style="width:auto;margin:0" onchange="renderOnboardDeviceList()"> 仅看闲置 / 备用</label>
+        <input id="obDevKw" placeholder="搜索 SN / 型号 / 类别…" style="height:28px;font-size:12px;width:170px;padding:0 8px" oninput="renderOnboardDeviceList()">
+      </div>
+    </div>
+    <div class="wizard-pick-list" id="obDevList"></div>
+
+    <div id="obDriveSection" style="display:none">
+      <div class="wizard-sec-title">
+        <span>二、可选同时开通公共盘权限（已选 <b id="obSelectedDriveCnt">0</b> 个盘）</span>
+        <div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500">
+          <label style="margin:0;display:inline-flex;align-items:center;gap:4px">默认权限：
+            <select id="obDriveLevel" style="height:26px;font-size:12px;padding:0 6px"><option value="读写">读写</option><option value="只读">只读</option></select>
+          </label>
+          <input id="obDriveScope" placeholder="可见范围（选填）" style="height:26px;font-size:12px;width:130px;padding:0 7px">
+        </div>
+      </div>
+      <div class="wizard-pick-list" id="obDriveList" style="max-height:130px"></div>
+    </div>
+
+    <div class="msg" id="obMsg" style="margin-top:8px"></div>
+    <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <button type="button" class="secondary" onclick="closeOnboardModal()">取消</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="secondary" onclick="executeOnboardWizard(false)">仅确认配发</button>
+        <button type="button" class="primary" onclick="executeOnboardWizard(true)">确认配发并打印 A4 领用单</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 资产一键换机 / 调拨向导弹窗 -->
+<div class="modal-overlay no-print" id="swapTransferModal" role="dialog" aria-modal="true" aria-label="资产一键换机与调拨" onclick="if(event.target===this)closeSwapTransferModal()">
+  <div class="modal-box wizard-box" style="max-width:700px!important">
+    <div class="label-modal-head">
+      <div>
+        <h3>资产一键换机 / 调拨</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;line-height:1.5">一步完成旧机退回与新机出库（或移交他人），自动写入双向流转记录并支持直出 A4 交接签收单。</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeSwapTransferModal()" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <input type="hidden" id="swapSourceNo" value="">
+    <div class="wizard-summary-box" id="swapSourceSummary"></div>
+    <div class="wizard-mode-tabs">
+      <button type="button" id="swapTabSwap" class="active" onclick="switchSwapTransferMode('swap')">更换设备（以新换旧）</button>
+      <button type="button" id="swapTabTransfer" onclick="switchSwapTransferMode('transfer')">资产调拨（移交他人）</button>
+    </div>
+
+    <div id="swapPaneSwap">
+      <div class="wizard-form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div>
+          <label>旧设备退回后状态</label>
+          <select id="swapOldNextStatus"><option value="闲置">闲置（入库待用）</option><option value="备用">备用</option><option value="维修中">维修中</option><option value="退域">退域 / 报废</option></select>
+        </div>
+        <div><label>旧设备新存放位置</label><input id="swapOldNextLoc" placeholder="如：IT库房" value="IT库房"></div>
+        <div><label>换机日期</label><input id="swapDate" type="date"></div>
+      </div>
+      <div class="wizard-sec-title">
+        <span>选择接替的新设备（自动继承原使用人、域账号、机构与工位）</span>
+        <input id="swapCandKw" placeholder="搜索闲置设备 SN / 型号…" style="height:28px;font-size:12px;width:185px;padding:0 8px" oninput="renderSwapCandidateList()">
+      </div>
+      <div class="wizard-pick-list" id="swapCandList" style="max-height:190px"></div>
+      <div style="margin-top:10px">
+        <label style="display:block;font-size:12px;font-weight:500;color:var(--text-sub);margin-bottom:4px">换机备注</label>
+        <input id="swapNote" style="width:100%;height:34px;padding:0 10px" placeholder="如：原设备卡顿/故障，更换新机并完成数据迁移">
+      </div>
+    </div>
+
+    <div id="swapPaneTransfer" style="display:none">
+      <div class="wizard-form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div><label>新使用人（接收人）*</label><input id="trfNewUser" placeholder="如：李四"></div>
+        <div><label>新域账号 / 工号</label><input id="trfNewAccount" placeholder="选填"></div>
+        <div><label>新所属机构 / 部门</label><input id="trfNewInst" list="obInstList" placeholder="留空则沿用原机构"></div>
+        <div><label>新工位 / 存放位置</label><input id="trfNewLoc" placeholder="留空则沿用原位置"></div>
+        <div><label>调拨日期</label><input id="trfDate" type="date"></div>
+        <div><label>调拨备注</label><input id="trfNote" placeholder="如：部门调岗 / 内部移交使用"></div>
+      </div>
+    </div>
+
+    <div class="msg" id="swapMsg" style="margin-top:8px"></div>
+    <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <button type="button" class="secondary" onclick="closeSwapTransferModal()">取消</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="secondary" onclick="executeSwapTransfer(false)">确认执行</button>
+        <button type="button" class="primary" onclick="executeSwapTransfer(true)">确认执行并打印交接单</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 附件照片悬停快速预览浮层 -->
+<div class="photo-hover-pop no-print" id="photoHoverPop" aria-hidden="true"></div>
+<!-- 附件照片高清灯箱（Lightbox） -->
+<div class="lightbox-overlay no-print" id="photoLightboxOverlay" role="dialog" aria-modal="true" aria-label="附件照片高清查看器" onclick="if(event.target===this)closePhotoLightbox()">
+  <div class="lightbox-head">
+    <div class="lightbox-title">
+      <span id="lbTitleText">设备附件照片</span>
+      <span class="lightbox-sub" id="lbSubText"></span>
+    </div>
+    <button type="button" class="lightbox-close" onclick="closePhotoLightbox()" title="关闭（Esc）" aria-label="关闭灯箱">×</button>
+  </div>
+  <div class="lightbox-stage" id="lbStage" onclick="if(event.target===this)closePhotoLightbox()">
+    <button type="button" class="lightbox-nav-btn lightbox-nav-prev" id="lbBtnPrev" onclick="stepPhotoLightbox(-1)" title="上一张（←）" aria-label="上一张">‹</button>
+    <div id="lbStageInner" onclick="if(event.target===this)closePhotoLightbox()" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%"></div>
+    <button type="button" class="lightbox-nav-btn lightbox-nav-next" id="lbBtnNext" onclick="stepPhotoLightbox(1)" title="下一张（→）" aria-label="下一张">›</button>
+  </div>
+  <div class="lightbox-foot">
+    <div class="lightbox-tools" id="lbTools"></div>
+    <div class="lightbox-thumbs" id="lbThumbs"></div>
+  </div>
+</div>
+
+<!-- ==================== SMB 权限弹窗与提示（作用域隔离） ==================== -->
+<!-- 设置 -->
+<div class="smb-overlay no-print" id="smb_settingsModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2>设置</h2>
+    <p class="hint">只保存在本机浏览器 localStorage，只存服务器根目录和域名（NetBIOS + DNS），绝不保存密码。</p>
+    <div class="field"><label for="smb_setRoot">服务器根目录路径</label><input type="text" id="smb_setRoot" value="D:\Shares"></div>
+    <div class="field"><label for="smb_setDomain">NetBIOS 域名</label><input type="text" id="smb_setDomain" value="CONTOSO"><div class="hint">用于生成脚本的账号前缀，例如 TPAICDOM\ex_liaobin。默认 CONTOSO，留空就是本地组（不加域前缀）。</div></div>
+    <div class="field"><label for="smb_setDns">DNS 域名（可选）</label><input type="text" id="smb_setDns" placeholder="例如 tpaicdom.com"><div class="hint">仅用于识别并转换误填的 DNS 格式账号，例如把 tpaicdom.com\ex_liaobin 转成 TPAICDOM\ex_liaobin。默认留空。</div></div>
+    <div class="field"><label class="check"><input type="checkbox" id="smb_setRequireAuth" checked> 添加用户/组前弹出域账号防误操作验证</label><div class="hint">默认开启（验证后 15 分钟有效）；取消勾选可免弹窗快速加行，脚本在服务器上执行时仍会强制弹 Get-Credential 核验身份。</div></div>
+    <div class="errors" id="smb_setErrors"></div>
+    <div class="actions"><button type="button" class="btn" id="smb_setCancel">取消</button><button type="button" class="btn primary" id="smb_setSave">保存</button></div>
+  </div>
+</div>
+
+<!-- 域账号验证 -->
+<div class="smb-overlay no-print" id="smb_authModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2>域账号验证</h2>
+    <p class="hint">添加用户/组前请输入域账号和域密码。密码只留在本页内存中，不保存到文件、不写入生成的脚本，关闭页面或点锁定即清除。</p>
+    <div class="warn">本页无法连接域控校验密码真伪，验证用于防止误操作，真正身份确认在服务器上运行脚本时完成。</div>
+    <div class="field"><label for="smb_authUser">域账号</label><input type="text" id="smb_authUser" autocomplete="off" placeholder="例如 CONTOSO\admin"></div>
+    <div class="field"><label for="smb_authPass">域密码</label><input type="password" id="smb_authPass" autocomplete="new-password"></div>
+    <div class="field"><label class="check"><input type="checkbox" id="smb_authAlways"> 每次添加用户都重新验证</label><div class="hint">不勾选时，本次会话验证后 15 分钟内有效。</div></div>
+    <div class="errors" id="smb_authErrors"></div>
+    <div class="actions"><button type="button" class="btn" id="smb_authCancel">取消</button><button type="button" class="btn primary" id="smb_authOk">验证并继续</button></div>
+  </div>
+</div>
+
+<!-- 使用须知 -->
+<div class="smb-overlay no-print" id="smb_noticeModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2>使用须知</h2>
+    <ul style="padding-left:18px;margin:8px 0">
+      <li>本页无法连接域控校验密码真伪，验证用于防止误操作，真正身份确认在服务器上运行脚本时完成。</li>
+      <li>本工具纯本地离线运行，只生成 PowerShell 脚本，不会连接或修改任何服务器。</li>
+      <li>请把 .ps1 复制到 Windows Server 2012 R2 上，以管理员身份用 PowerShell 4.0/5.1 运行。脚本开头会要求 Get-Credential 确认操作者身份，只把用户名写入日志。</li>
+      <li>脚本修改权限前会自动用 icacls /save 备份 ACL，日志写在脚本同目录。</li>
+      <li>设置只保存服务器根目录和域名两项，绝不保存密码。</li>
+    </ul>
+    <div class="actions"><button type="button" class="btn primary" id="smb_noticeClose">知道了</button></div>
+  </div>
+</div>
+
+<!-- SMB 内部搜索 -->
+<div class="smb-overlay no-print" id="smb_searchModal">
+  <div class="modal search-modal" role="dialog" aria-modal="true">
+    <input type="text" id="smb_searchInput" placeholder="搜索：新建共享、修改权限、高级 NTFS、设置…" autocomplete="off">
+    <div class="search-list" id="smb_searchList"></div>
+  </div>
+</div>
+
+<div class="smb-toast no-print" id="smb_toast"></div>
+
+<!-- ==================== v5.4 新增弹窗：历史快照（时光机） / 移动端扫码盘点 / 首次场景定制向导 ==================== -->
+
+<!-- 1. 挂载目录自动历史快照（时光机）弹窗 -->
+<div class="modal-overlay no-print" id="historySnapshotModal" role="dialog" aria-modal="true" aria-label="历史快照时光机" onclick="if(event.target===this)closeHistorySnapshotModal()">
+  <div class="modal-box audit-modal-box">
+    <div class="label-modal-head">
+      <div>
+        <h3>历史快照（本地时光机）</h3>
+        <div id="histSnapMeta" style="font-size:12.5px;color:var(--text-muted);margin-top:2px">每次写回正式 CSV 前自动备份至挂载目录 <code>.0xledger_history/</code>，误改可随时一键回滚</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeHistorySnapshotModal()" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <div class="audit-toolbar">
+      <select id="histModFilter" onchange="renderHistorySnapshotList()">
+        <option value="">全部模块快照</option>
+        <option value="asset">终端资产</option>
+        <option value="rack">机房机柜</option>
+        <option value="drive">公共盘</option>
+        <option value="ops">软件耗材</option>
+      </select>
+      <button type="button" class="secondary" style="height:34px;padding:0 12px" onclick="refreshHistorySnapshotList()">刷新列表</button>
+      <button type="button" class="soft-primary" style="height:34px;padding:0 12px" onclick="createManualHistorySnapshotNow()">立即拍一份当前快照</button>
+    </div>
+    <div class="audit-scroll" style="max-height:420px">
+      <table>
+        <thead><tr><th style="width:150px">快照时间</th><th style="width:92px">模块</th><th>快照文件名</th><th style="width:82px">大小</th><th style="width:170px">操作</th></tr></thead>
+        <tbody id="histSnapBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 2. 移动端 / 桌面端摄像头扫码 & 离线拍照识码盘点弹窗 -->
+<div class="modal-overlay no-print" id="mobileScannerModal" role="dialog" aria-modal="true" aria-label="摄像头扫码与拍照识码" onclick="if(event.target===this)closeMobileScannerModal()">
+  <div class="modal-box" style="max-width:560px">
+    <div class="label-modal-head">
+      <div>
+        <h3>📷 摄像头实时扫码 / 离线拍照识码</h3>
+        <div id="scannerModeSub" style="font-size:12.5px;color:var(--text-muted);margin-top:2px">支持设备贴纸上的 QR 二维码与 Code-128 条码；命中后自动标为「✓ 相符」</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeMobileScannerModal()" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <div class="scanner-stage" id="scannerStage">
+      <video id="scannerVideo" playsinline muted style="display:none;width:100%;max-height:280px;border-radius:8px;background:#09090b;object-fit:cover"></video>
+      <div id="scannerPlaceholder" class="scanner-placeholder">
+        <div style="font-size:13.5px;font-weight:600;color:var(--text)">点击下方「开启实时摄像头」或「拍照 / 选图识码」</div>
+        <div id="scannerEnvHint" style="font-size:12px;color:var(--text-muted);margin-top:6px;line-height:1.5"></div>
+      </div>
+      <div class="scanner-reticle" id="scannerReticle" style="display:none"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button type="button" class="primary" id="btnStartLiveScan" onclick="startLiveCameraScan()">开启实时摄像头扫码</button>
+      <button type="button" class="secondary" id="btnStopLiveScan" style="display:none" onclick="stopLiveCameraScan()">停止摄像头</button>
+      <button type="button" class="soft-primary" onclick="document.getElementById('scannerPhotoInput').click()">拍照 / 选图识码（任意离线可用）</button>
+      <input type="file" id="scannerPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="onScannerPhotoSelected(event)">
+    </div>
+    <div id="scannerLastResult" class="scanner-result-box" style="display:none"></div>
+    <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+      <input id="scannerManualInput" placeholder="也可直接粘贴/手输 SN 或二维码文本后回车快速核销…" style="flex:1" onkeydown="if(event.key==='Enter')handleDecodedScanText(this.value, true)">
+      <button type="button" class="secondary" onclick="handleDecodedScanText(document.getElementById('scannerManualInput').value, true)">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. 首次打开 15 秒场景定制向导弹窗 -->
+<div class="modal-overlay no-print" id="onboardingWizardModal" role="dialog" aria-modal="true" aria-label="15 秒定制你的 0xLedger 工作台" onclick="if(event.target===this)closeOnboardingWizard(false)">
+  <div class="modal-box" style="max-width:640px">
+    <div class="label-modal-head">
+      <div>
+        <h3>15 秒定制你的 0xLedger 工作台</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">只开启你需要的模块，保持侧边栏极简清爽；之后随时可在「系统设置」调整</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeOnboardingWizard(false)" title="跳过" aria-label="跳过">×</button>
+    </div>
+    <div class="ob-section-title">第 1 步：勾选你日常管理的 IT 场景</div>
+    <div class="ob-card-grid">
+      <label class="ob-card is-checked"><input type="checkbox" id="obModAsset" checked onchange="this.closest('.ob-card').classList.toggle('is-checked',this.checked)"><div><b>终端电脑与外设</b><span>台式机 / 笔记本 / 显示器 / 盘点与流转</span></div></label>
+      <label class="ob-card is-checked"><input type="checkbox" id="obModRack" checked onchange="this.closest('.ob-card').classList.toggle('is-checked',this.checked)"><div><b>机房与机柜立面图</b><span>42U/48U 机柜 U 位视图与服务器登记</span></div></label>
+      <label class="ob-card is-checked"><input type="checkbox" id="obModDrive" checked onchange="this.closest('.ob-card').classList.toggle('is-checked',this.checked)"><div><b>公共盘权限与 SMB 脚本</b><span>共享目录权限对账、离职清退与脚本生成</span></div></label>
+      <label class="ob-card"><input type="checkbox" id="obFeatLease" onchange="this.closest('.ob-card').classList.toggle('is-checked',this.checked)"><div><b>设备租赁与时长计费</b><span>按性能配置档位核算月租与对账单</span></div></label>
+      <label class="ob-card"><input type="checkbox" id="obFeatFinance" onchange="this.closest('.ob-card').classList.toggle('is-checked',this.checked)"><div><b>自有资产轻财务折旧</b><span>采购原值、供应商与直线折旧净值报表</span></div></label>
+      <label class="ob-card"><input type="checkbox" id="obModOps" onchange="this.closest('.ob-card').classList.toggle('is-checked',this.checked)"><div><b>软件授权 / 证书 / 耗材</b><span>License 到期、SSL 证书与耗材库存预警</span></div></label>
+      <label class="ob-card"><input type="checkbox" id="obModIpam" onchange="this.closest('.ob-card').classList.toggle('is-checked',this.checked)"><div><b>轻量 IP / VLAN 地址池</b><span>256 格 /24 网段矩阵与 IP 冲突检测</span></div></label>
+    </div>
+    <div class="ob-section-title">第 2 步：选填本机署名与单位抬头（均为纯本地保存）</div>
+    <div class="settings-form-grid" style="margin-top:6px">
+      <div>
+        <label>你的称呼 / 操作人署名（用于软锁与审计日志）</label>
+        <input id="obOperatorName" placeholder="如：张工 / IT运维-小李（可留空）">
+      </div>
+      <div>
+        <label>A4 领用/退库签收单抬头单位（可留空）</label>
+        <input id="obOrgTitle" placeholder="如：XX科技有限公司 · 信息技术部">
+      </div>
+    </div>
+    <div class="modal-footer" style="margin-top:16px;justify-content:space-between">
+      <button type="button" class="secondary" onclick="closeOnboardingWizard(true);loadFullDemoSandbox()">先用演示沙箱体验</button>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="secondary" onclick="closeOnboardingWizard(true)">暂不定制，直接进入</button>
+        <button type="button" class="primary" onclick="applyOnboardingWizard()">完成定制并开始使用</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== v6.0 新增弹窗：离线加密归档 / 批量报废审批 / IPAM 分配与新建网段 ==================== -->
+
+<!-- 1. 离线 AES-256-GCM 加密归档与解密恢复弹窗 -->
+<div class="modal-overlay no-print" id="encryptedBackupModal" role="dialog" aria-modal="true" aria-label="离线加密归档与解密恢复" onclick="if(event.target===this)closeEncryptedBackupModal()">
+  <div class="modal-box" style="max-width:560px">
+    <div class="label-modal-head">
+      <div>
+        <h3>🔒 离线加密归档（AES-256-GCM）</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">基于浏览器原生 Web Crypto（PBKDF2 20 万次 + AES-256-GCM），零联网加密全部台账与配置</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeEncryptedBackupModal()" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <div class="wizard-mode-tabs" style="margin-top:12px">
+      <button type="button" id="encTabExport" class="active" onclick="switchEncryptedBackupMode('export')">导出加密归档 (.enc)</button>
+      <button type="button" id="encTabImport" onclick="switchEncryptedBackupMode('import')">解密并恢复归档</button>
+    </div>
+    <div id="encPaneExport">
+      <div class="wizard-summary-box" id="encExportSummary">正在统计当前已加载的台账数据…</div>
+      <div class="drawer-grid">
+        <div><label>设置归档加密口令（至少 6 位） <b>*</b></label><input id="encPass1" type="password" autocomplete="new-password" placeholder="请输入强口令（忘掉无法找回）"></div>
+        <div><label>确认加密口令 <b>*</b></label><input id="encPass2" type="password" autocomplete="new-password" placeholder="再次输入相同口令" onkeydown="if(event.key==='Enter')runEncryptedExport()"></div>
+      </div>
+      <div class="msg" id="encExportMsg" style="margin-top:8px"></div>
+      <div class="modal-footer" style="margin-top:14px">
+        <button type="button" class="secondary" onclick="closeEncryptedBackupModal()">取消</button>
+        <button type="button" class="primary" onclick="runEncryptedExport()">加密并下载 .0xledger.enc</button>
+      </div>
+    </div>
+    <div id="encPaneImport" style="display:none">
+      <div class="drawer-grid">
+        <div class="full">
+          <label>选择加密归档文件（<code>.enc</code>） <b>*</b></label>
+          <input id="encImportFile" type="file" accept=".enc,.json" onchange="onEncImportFilePicked(event)" style="height:auto;padding:7px 9px">
+        </div>
+        <div class="full">
+          <label>输入解密口令 <b>*</b></label>
+          <input id="encImportPass" type="password" autocomplete="current-password" placeholder="输入导出时设置的加密口令" onkeydown="if(event.key==='Enter')runEncryptedDecryptPreview()">
+        </div>
+      </div>
+      <div id="encDecryptPreview" class="wizard-summary-box" style="display:none;margin-top:10px"></div>
+      <div class="msg" id="encImportMsg" style="margin-top:8px"></div>
+      <div class="modal-footer" style="margin-top:14px">
+        <button type="button" class="secondary" onclick="closeEncryptedBackupModal()">取消</button>
+        <button type="button" class="soft-primary" onclick="runEncryptedDecryptPreview()">1. 校验并解密预览</button>
+        <button type="button" class="primary" id="btnEncApplyRestore" style="display:none" onclick="applyDecryptedBackupRestore()">2. 确认恢复到工作台</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. 固定资产批量报废向导与 A4 报废审批单弹窗 -->
+<div class="modal-overlay no-print" id="scrapDisposalModal" role="dialog" aria-modal="true" aria-label="固定资产批量报废与审批单" onclick="if(event.target===this)closeScrapDisposalModal()">
+  <div class="modal-box wizard-box">
+    <div class="label-modal-head">
+      <div>
+        <h3>固定资产批量报废 / 处置审批向导</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">联动轻财务折旧自动带出原值、累计折旧与残值净值，一步变更状态、记入流转并直出 A4 审批单</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeScrapDisposalModal()" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px">
+      <div class="seg-control" id="scrapFilterSeg">
+        <button type="button" data-sf="all" class="active" onclick="setScrapPresetFilter('all')">全部自有</button>
+        <button type="button" data-sf="overage" onclick="setScrapPresetFilter('overage')">满年限超期</button>
+        <button type="button" data-sf="done" onclick="setScrapPresetFilter('done')">已提足折旧</button>
+        <button type="button" data-sf="repair" onclick="setScrapPresetFilter('repair')">维修中</button>
+        <button type="button" data-sf="selected" onclick="setScrapPresetFilter('selected')">资产表已勾选</button>
+      </div>
+      <input id="scrapSearchKw" placeholder="过滤 SN / 型号 / 机构 / 财务编号…" style="flex:1;min-width:160px;height:32px;padding:0 10px;border:1px solid var(--input-border);border-radius:7px;background:var(--card);color:var(--text);font-size:12.5px" oninput="renderScrapCandidateList()">
+      <button type="button" class="secondary" style="height:32px;padding:0 10px;font-size:12px" onclick="toggleScrapCheckAll(true)">全选当前</button>
+      <button type="button" class="secondary" style="height:32px;padding:0 10px;font-size:12px" onclick="toggleScrapCheckAll(false)">清空勾选</button>
+    </div>
+    <div class="wizard-pick-list" id="scrapPickList" style="margin-top:8px;max-height:220px"></div>
+    <div class="wizard-summary-box" id="scrapSummaryBar" style="margin-top:10px;margin-bottom:8px"></div>
+    <div class="wizard-form-grid">
+      <div>
+        <label>报废 / 处置原因</label>
+        <select id="scrapReason">
+          <option value="超期服役性能淘汰">超期服役性能淘汰</option>
+          <option value="硬件故障无维修价值">硬件故障无维修价值</option>
+          <option value="已提足折旧自然报废">已提足折旧自然报废</option>
+          <option value="物理损毁 / 进水损坏">物理损毁 / 进水损坏</option>
+          <option value="其他原因">其他原因</option>
+        </select>
+      </div>
+      <div>
+        <label>建议处置方式</label>
+        <select id="scrapMethod">
+          <option value="交财务统一回收处置">交财务统一回收处置</option>
+          <option value="专业环保拆解销毁">专业环保拆解销毁</option>
+          <option value="内部拆件利旧">内部拆件利旧</option>
+          <option value="折价变卖 / 残值回收">折价变卖 / 残值回收</option>
+        </select>
+      </div>
+      <div>
+        <label>报废经办人（IT）</label>
+        <input id="scrapHandler" placeholder="默认带出本机署名">
+      </div>
+      <div>
+        <label>报废日期</label>
+        <input id="scrapDate" type="date">
+      </div>
+    </div>
+    <div style="margin-top:8px">
+      <label style="display:block;font-size:12px;color:var(--text-sub);margin-bottom:4px">鉴定意见与数据擦除说明（将印在 A4 审批单中）</label>
+      <input id="scrapNote" style="width:100%;height:34px;padding:0 10px;border:1px solid var(--input-border);border-radius:7px;background:var(--card);color:var(--text);font-size:12.5px" value="经 IT 运维技术鉴定已达报废标准；设备存储介质已完成数据安全擦除/拆除销毁。">
+    </div>
+    <div class="modal-footer" style="margin-top:14px;justify-content:space-between">
+      <button type="button" class="secondary" onclick="closeScrapDisposalModal()">取消</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="soft-primary" onclick="executeScrapDisposal(false)">仅预览打印 A4 报废审批单</button>
+        <button type="button" class="danger-btn" onclick="executeScrapDisposal(true)">确认批量报废并打印审批单</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. IPAM 分配 / 编辑 IP 地址弹窗 -->
+<div class="modal-overlay no-print" id="ipamEditModal" role="dialog" aria-modal="true" aria-label="分配或编辑 IP 地址" onclick="if(event.target===this)closeIpamEditModal()">
+  <div class="modal-box" style="max-width:580px">
+    <div class="label-modal-head">
+      <div>
+        <h3 id="ipamModalTitle">分配 IP 地址</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">支持从已有终端资产/机房设备一键联想 SN、MAC 与设备名</div>
+      </div>
+      <button type="button" class="notice-close-btn" onclick="closeIpamEditModal()" title="关闭（Esc）" aria-label="关闭">×</button>
+    </div>
+    <input type="hidden" id="ipamEditNo" value="">
+    <div class="drawer-grid" style="margin-top:10px">
+      <div><label>IPv4 地址 <b>*</b></label><input id="ipamInIp" placeholder="如：192.168.10.25" oninput="autoFillIpamSubnetFromIp()"></div>
+      <div><label>所属网段（自动推算 /24）</label><input id="ipamInSubnet" placeholder="如：192.168.10.0/24"></div>
+      <div><label>VLAN ID</label><input id="ipamInVlan" placeholder="如：VLAN 10"></div>
+      <div><label>分配状态</label>
+        <select id="ipamInStatus">
+          <option value="已用">已用</option>
+          <option value="预留">预留</option>
+          <option value="网关">网关</option>
+        </select>
+      </div>
+      <div class="full">
+        <label>关联现有设备（选填，选中自动带出设备名 / MAC / SN / 机构）</label>
+        <input id="ipamInLinkPick" list="dlIpamLinkDevices" placeholder="输入 SN、主机名或机房设备名联想匹配…" onchange="onIpamDevicePicked(this.value)">
+        <datalist id="dlIpamLinkDevices"></datalist>
+      </div>
+      <div><label>设备名称 / 主机名</label><input id="ipamInDevName" placeholder="如：核心文件服务器 / 财务打印机"></div>
+      <div><label>设备类型</label><input id="ipamInDevType" list="dlIpamDevType" placeholder="如：服务器 / 交换机 / 打印机 / PC"></div>
+      <div><label>MAC 地址</label><input id="ipamInMac" placeholder="如：3C-7C-3F-10-24-01"></div>
+      <div><label>关联 SN 号</label><input id="ipamInSn" placeholder="如：DEMO-PC-24001"></div>
+      <div><label>所属机构</label><input id="ipamInInst" list="dlInst"></div>
+      <div><label>负责人 / 使用人</label><input id="ipamInOwner" placeholder="如：网络组 / 张明"></div>
+      <div class="full"><label>备注说明</label><input id="ipamInNote" placeholder="如：固定静态分配，禁止 DHCP 覆盖"></div>
+    </div>
+    <datalist id="dlIpamDevType"><option value="服务器"><option value="交换机"><option value="防火墙"><option value="路由器"><option value="终端电脑"><option value="打印机"><option value="AP无线"><option value="监控/门禁"><option value="DHCP池"></datalist>
+    <div class="msg" id="ipamEditMsg" style="margin-top:6px"></div>
+    <div class="modal-footer" style="margin-top:14px;justify-content:space-between">
+      <button type="button" class="danger" id="btnIpamDeleteInModal" style="display:none" onclick="deleteIpamFromModal()">释放此 IP</button>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="secondary" onclick="closeIpamEditModal()">取消</button>
+        <button type="button" class="primary" onclick="saveIpamEditModal()">保存分配</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. 新建 /24 网段弹窗 -->
+<div class="modal-overlay no-print" id="ipamAddSubnetModal" role="dialog" aria-modal="true" aria-label="新建网段" onclick="if(event.target===this)closeAddIpamSubnetModal()">
+  <div class="modal-box" style="max-width:440px">
+    <div class="label-modal-head">
+      <h3>新建 /24 网段</h3>
+      <button type="button" class="notice-close-btn" onclick="closeAddIpamSubnetModal()" aria-label="关闭">×</button>
+    </div>
+    <div class="drawer-grid" style="margin-top:10px">
+      <div class="full"><label>网段前缀（CIDR /24） <b>*</b></label><input id="ipamNewSubCidr" placeholder="如：192.168.20.0/24 或 10.10.30.0/24"></div>
+      <div><label>默认 VLAN</label><input id="ipamNewSubVlan" placeholder="如：VLAN 20"></div>
+      <div><label>自动预置网关（.1）</label><select id="ipamNewSubGw"><option value="1">自动创建 .1 网关</option><option value="0">仅创建空白网段</option></select></div>
+      <div class="full"><label>网段用途说明</label><input id="ipamNewSubNote" placeholder="如：办公区 3F 有线网段 / 机房管理网段"></div>
+    </div>
+    <div class="msg" id="ipamNewSubMsg" style="margin-top:6px"></div>
+    <div class="modal-footer" style="margin-top:14px">
+      <button type="button" class="secondary" onclick="closeAddIpamSubnetModal()">取消</button>
+      <button type="button" class="primary" onclick="confirmAddIpamSubnet()">创建网段</button>
+    </div>
+  </div>
+</div>
+

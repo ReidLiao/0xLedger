@@ -1,0 +1,370 @@
+      <!-- ==================== 1. 终端资产列表 ==================== -->
+      <div id="tab-list" class="tab">
+        <div class="panel no-print">
+          <div class="action-bar">
+            <div class="action-group-left">
+              <button onclick="saveToCsvFile()" title="保存修改并写回本地 CSV（Ctrl+S）">保存 CSV</button>
+              <button class="soft-primary" onclick="goAdd()">＋ 新增</button>
+              <button class="secondary" onclick="openBatchSnModal()" title="一次粘贴多行 SN 号，按相同配置批量生成资产记录">批量 SN</button>
+              <button class="secondary" onclick="openDataFile()">打开文件</button>
+              <button class="secondary" id="loadLastBtn" style="display:none" onclick="loadStoredHandle(true)">加载上次</button>
+              <button class="secondary" id="btnUndoAsset" onclick="performUndo('asset')" disabled title="撤销上一步资产修改（Ctrl+Z）">撤销</button>
+              <label class="autosave-chip" id="autoSaveChipAsset" title="开启后，在已授权本地 CSV 句柄的情况下，新增/修改/退库后自动静默写回 CSV（带外部修改冲突检测）"><input type="checkbox" id="chkAutoSaveAsset" onchange="toggleAutoSaveFromBar(this.checked)"><span>自动保存</span></label>
+            </div>
+            <div class="action-group-right">
+              <div class="drop-wrap" id="dropAttachTools">
+                <button class="secondary" onclick="toggleDropMenu('dropAttachTools', event)" title="配比与冲突核查、Excel 粘贴导入、附件照片管理与行高视图">工具 ▾</button>
+                <div class="drop-menu">
+                  <button onclick="openOnboardModal()">新员工入职一键配发向导</button>
+                  <button onclick="openScrapDisposalModal('all')">固定资产批量报废 / A4 审批单</button>
+                  <button onclick="openExcelPasteImportModal('asset')">从 Excel 粘贴导入（列映射向导）</button>
+                  <button onclick="quickToggleAuditFilter()">配比与冲突核查</button>
+                  <button type="button" id="btnDensityToggle" onclick="toggleTableDensity()">切换紧凑视图</button>
+                  <div class="drop-menu-sep"></div>
+                  <button onclick="pickAttachDir()">授权附件文件夹并刷新照片</button>
+                  <button onclick="reselectAttachDir()">重新选择附件文件夹</button>
+                  <button onclick="scanAttachCounts()">刷新附件照片标记</button>
+                  <button onclick="downloadSelectedPhotos()">打包下载选中照片</button>
+                </div>
+              </div>
+              <div class="drop-wrap" id="dropColVis">
+                <button class="secondary" onclick="toggleDropMenu('dropColVis', event)" title="勾选要显示的表格列（适配小屏笔记本）">列显示 ▾</button>
+                <div class="drop-menu col-vis-menu" id="colVisMenu" onclick="event.stopPropagation()"></div>
+              </div>
+              <div class="drop-wrap" id="dropAssetExport">
+                <button class="secondary" onclick="toggleDropMenu('dropAssetExport', event)">导出与打印 ▾</button>
+                <div class="drop-menu">
+                  <button onclick="exportExcel()">导出 Excel（当前结果）</button>
+                  <button onclick="exportIdle()">导出闲置清单</button>
+                  <button onclick="exportNoDate()">导出缺日期清单</button>
+                  <button id="btnExportOverAge" onclick="exportOver5()">导出满 5 年换机清单</button>
+                  <div class="drop-menu-sep"></div>
+                  <button onclick="tidyNumbers()">整理序号 (1~N)</button>
+                  <button onclick="openLabelPrintModal('auto')">打印资产标签（A4 贴纸）</button>
+                  <button onclick="printAssetList()">打印当前结果</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 第一行：5个最常用筛选条件 + 展开更多 -->
+          <div class="filters-row-main">
+            <div><label>快速检索</label><input id="fQuickKw" placeholder="搜姓名 / SN / 型号 / 账号 / 位置 / MAC / 备注…" oninput="debouncedRenderList()"></div>
+            <div><label><span>类别</span></label><select id="fCat"><option value="">不限</option></select></div>
+            <div><label><span>机构</span></label><select id="fInst"><option value="">不限</option></select></div>
+            <div><label><span>状态</span></label><select id="fStatus"><option value="">不限</option></select></div>
+            <div><label><span>使用人</span></label><select id="fUser"><option value="">不限</option></select></div>
+            <div style="display:flex;gap:6px">
+              <button class="btn-clear-filter" onclick="toggleAssetAdvFilters()" id="btnToggleAdvFilter">更多条件 ▾</button>
+              <button class="btn-clear-filter" onclick="clearFilters()">清空</button>
+            </div>
+          </div>
+
+          <!-- 第二行：可展开的细分筛选条件 -->
+          <div class="filters-row-more" id="assetAdvFilters">
+            <div><label><span>品牌</span></label><select id="fBrand"><option value="">不限</option></select></div>
+            <div><label><span>型号</span></label><select id="fModel"><option value="">不限</option></select></div>
+            <div><label><span>系统</span></label><select id="fSys"><option value="">不限</option></select></div>
+            <div><label><span>版本</span></label><select id="fVer"><option value="">不限</option></select></div>
+            <div><label><span>出厂年份</span></label><select id="fYear"><option value="">不限</option></select></div>
+            <div><label><span>SN号</span></label><input id="fSn" placeholder="模糊匹配，如：YLX"></div>
+            <div><label><span>计算机名</span></label><select id="fComp"><option value="">不限</option></select></div>
+            <div><label><span>备注</span></label><input id="fNote" placeholder="模糊匹配，如：会议室"></div>
+            <div class="feat-lease-only"><label><span>权属</span></label><select id="fOwnership" onchange="renderList()"><option value="">不限</option><option value="自有">自有</option><option value="租用">租用</option></select></div>
+            <div style="grid-column:span 2"><label><span style="color:var(--primary);font-weight:600">异常与预警核查</span></label>
+              <select id="fAuditMode" onchange="renderList()">
+                <option value="">全部记录（正常筛选）</option>
+                <option value="host_no_mon">配比异常：有在用主机/笔记本，但名下无显示器</option>
+                <option value="mon_no_host">配比异常：名下仅有显示器，无在用主机/笔记本</option>
+                <option value="multi_host">配比异常：同一人名下有多台在用主机/笔记本</option>
+                <option value="blank_user">数据异常：状态非闲置，但使用人为空</option>
+                <option value="dup_comp">数据异常：计算机名重复冲突</option>
+                <option value="dup_sn">数据异常：SN号重复冲突</option>
+                <option value="warranty_expired" class="feat-warranty-opt">维保提醒：保修已过期</option>
+                <option value="warranty_soon" class="feat-warranty-opt">维保提醒：保修即将到期</option>
+                <option value="borrow_overdue" class="feat-warranty-opt">借用提醒：借用已逾期或 7 天内到期</option>
+                <option value="lease_expired" class="feat-lease-opt">租赁提醒：租期已到期（未退租）</option>
+                <option value="lease_soon" class="feat-lease-opt">租赁提醒：租期即将到期</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="active-filter-chips" id="assetFilterChips" style="display:none"></div>
+
+          <div id="batchBar" class="batch-bar no-print"><span id="batchCount">已选 0 条</span><label>改状态 <select id="batchStatus"><option value="">不改</option></select></label><label>改机构 <select id="batchInst"><option value="">不改</option></select></label><label>改使用人 <select id="batchUser" onchange="toggleNewInput('batchUser','newBatchUser')"><option value="">不改</option></select><input id="newBatchUser" placeholder="输入新增使用人" style="display:none;margin-left:4px"></label><button onclick="applyBatch()">应用批量修改</button><button onclick="clearBatchUser()">清空使用人并改闲置</button><label>追加备注 <input id="batchNote" placeholder="写一句话，追加到所有选中行"></label><button onclick="applyBatchNote()">追加备注</button><button class="secondary" onclick="openLabelPrintModal('selected')">打印资产标签</button><button class="secondary feat-receipt-only" id="btnBatchReceipt" onclick="openReceiptModal('selected')">打印领用/退库单</button><button class="secondary" onclick="openScrapDisposalModal('selected')" title="对选中设备发起批量报废并打印 A4 报废审批单">批量报废审批</button><button class="secondary" onclick="clearSelection()">取消选择</button></div>
+
+          <!-- 极简底条：左侧快捷视图 + 右侧内联统计，无嵌套框 -->
+          <div class="asset-sub-bar no-print">
+            <div class="saved-views-bar feat-savedviews-only" id="savedViewsBar"></div>
+            <div class="summary" id="summary"></div>
+            <div class="count" id="count" style="display:none"></div>
+          </div>
+          <div class="msg" id="listMsg"></div>
+        </div>
+
+        <div class="panel">
+          <div class="print-sheet-header" id="assetPrintHeader">
+            <div class="print-sheet-title" id="assetPrintTitle">终端资产台账清单</div>
+            <div class="print-sheet-meta" id="assetPrintMeta"></div>
+          </div>
+          <div class="overflow"><table>
+          <thead id="assetThead"><tr><th class="no-print"><input type="checkbox" id="selectAll" onclick="toggleSelectAll(this.checked)"></th><th></th><th data-sort="序号" onclick="sortBy('序号')" title="点一下排序">序号</th><th data-sort="类别" onclick="sortBy('类别')" title="点一下排序">类别</th><th data-sort="机构" onclick="sortBy('机构')" title="点一下排序">机构</th><th data-sort="品牌" onclick="sortBy('品牌')" title="点一下排序">品牌</th><th data-sort="型号" onclick="sortBy('型号')" title="点一下排序">型号</th><th data-sort="SN号" onclick="sortBy('SN号')" title="点一下排序">SN号</th><th data-sort="使用人" onclick="sortBy('使用人')" title="点一下排序">使用人</th><th data-sort="域账号" onclick="sortBy('域账号')" title="点一下排序">域账号</th><th data-sort="计算机名" onclick="sortBy('计算机名')" title="点一下排序">计算机名</th><th data-sort="状态" onclick="sortBy('状态')" title="点一下排序">状态</th><th data-sort="出厂日期" onclick="sortBy('出厂日期')" title="点一下排序">出厂日期</th><th data-sort="备注" onclick="sortBy('备注')" title="点一下排序">备注</th><th data-sort="位置" onclick="sortBy('位置')" title="点一下排序">位置</th><th data-sort="MAC地址" onclick="sortBy('MAC地址')" title="点一下排序">MAC地址</th><th data-sort="保修到期" onclick="sortBy('保修到期')" title="点一下排序">保修到期</th><th data-sort="借用归还日" onclick="sortBy('借用归还日')" title="点一下排序">借用归还日</th><th class="no-print">操作</th></tr></thead>
+          <tbody id="tbody"></tbody>
+          </table></div>
+          <div class="asset-pager-bar no-print" id="assetPagerBar" style="display:none"></div>
+          <p class="note no-print">非闲置且使用人为空是浅黄底；点击「使用人姓名」可查看或退库该员工名下终端资产；点 SN 旁照片数量徽章可直接高清看图（悬停可快速预览）；点 SN 号、域账号、计算机名可复制。</p>
+        </div>
+      </div>
+
+      <!-- ==================== 2. 终端资产新增/修改 ==================== -->
+      <div id="tab-add" class="tab" style="display:none">
+        <div class="panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <h2 id="formTitle" style="margin:0">新增录入</h2>
+            <button type="button" class="secondary no-print" onclick="openBatchSnModal()" title="一次新购多台同型号设备时，粘贴 SN 列表一键批量建档">⚡ 批量粘贴 SN 一键入库</button>
+          </div>
+          <p class="note">改完回列表点“保存到 Excel 数据”（或开启自动保存）。选完使用人，域账号会自动从本表已有记录带出；修改单台设备的使用人/退库状态时，系统也会自动补记「流转记录」。</p>
+
+          <!-- v5.4 跨平台本机信息一键采集助手（Windows PowerShell / macOS zsh / Linux bash） -->
+          <div class="ps-collect-panel no-print" id="psCollectPanel">
+            <div class="ps-collect-head">
+              <div>
+                <b style="color:var(--primary);font-size:13.5px">⚡ 本机信息快速采集（免手敲 SN / 型号 / 计算机名 / 内存 / CPU / MAC）</b>
+                <span style="font-size:12px;color:var(--text-muted);margin-left:6px">支持 Windows / macOS / Linux，目标电脑跑一行命令即可自动填表</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <div class="seg-control collect-os-seg" id="collectOsSeg">
+                  <button type="button" class="active" data-os="win" onclick="switchCollectPlatform('win')">Windows</button>
+                  <button type="button" data-os="mac" onclick="switchCollectPlatform('mac')">macOS</button>
+                  <button type="button" data-os="linux" onclick="switchCollectPlatform('linux')">Linux</button>
+                </div>
+                <button type="button" class="soft-primary" id="btnCopyCollectCmd" style="padding:4px 10px;font-size:12.5px" onclick="copyPlatformCollectCmd()">1. 复制 PowerShell 命令</button>
+                <button type="button" class="secondary" style="padding:4px 10px;font-size:12.5px" onclick="pastePsFromClipboard()">2. 从剪贴板一键填入</button>
+                <button type="button" class="btn-clear-filter" style="padding:4px 10px;font-size:12.5px" id="btnTogglePsBox" onclick="togglePsCollectBox()">展开手动粘贴 ▾</button>
+              </div>
+            </div>
+            <div class="ps-collect-body" id="psCollectBody" style="display:none">
+              <div id="psCmdGuide" style="font-size:12.5px;color:var(--text-sub)">在目标 Windows 电脑打开 <b>PowerShell</b>（无需管理员权限）粘贴执行以下命令，结果会自动写入剪贴板：</div>
+              <div class="ps-cmd-code" id="psCmdPreview"></div>
+              <textarea id="psPasteInput" rows="4" placeholder="也可以直接把 Windows / macOS / Linux 采集结果（或 SN=xxx / 品牌=xxx 等键值文本）粘贴到这里，然后点下方「解析并填入表单」…" style="width:100%;font-family:var(--font-mono);font-size:12.5px"></textarea>
+              <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+                <button type="button" onclick="applyPsPaste()">解析并自动填入下方表单</button>
+                <button type="button" class="secondary" onclick="document.getElementById('psPasteInput').value=''">清空粘贴框</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="msg" id="formMsg"></div>
+          <div class="form">
+            <input type="hidden" id="editNo">
+            <div class="form-group-title">基本信息</div>
+            <div><label>类别 <b>*</b></label><select id="inCat" onchange="toggleCategoryFields();toggleNewInput('inCat','newInCat')"></select><input id="newInCat" placeholder="输入新增类别" style="display:none;margin-top:6px" oninput="toggleCategoryFields()"></div>
+            <div><label>机构 <b>*</b></label><select id="inInst" onchange="toggleNewInput('inInst','newInInst')"></select><input id="newInInst" placeholder="输入新增机构" style="display:none;margin-top:6px"></div>
+            <div><label>品牌</label><select id="inBrand" onchange="toggleNewInput('inBrand','newInBrand')"></select><input id="newInBrand" placeholder="输入新增品牌" style="display:none;margin-top:6px"></div>
+            <div><label>型号</label><input id="inModel" list="dlModel" placeholder="从已有型号中选，或直接输入新型号"></div>
+            <div><label>SN号 <b>*</b></label><input id="inSn" placeholder="填写或扫码枪扫入设备序列号（SN）" onkeydown="onAssetSnKeydown(event)"></div>
+            <div class="form-group-title">使用信息</div>
+            <div><label>使用人</label><select id="inUser" onchange="toggleNewInput('inUser','newInUser');autoFillAssetAccount()"></select><input id="newInUser" placeholder="输入新增使用人" style="display:none;margin-top:6px" onchange="autoFillAssetAccount()"></div>
+            <div><label>域账号</label><input id="inDomain"></div>
+            <div><label style="display:flex;justify-content:space-between;align-items:center"><span>计算机名</span><span style="color:var(--primary);cursor:pointer;font-size:12px;font-weight:600" onclick="autoGenCompName()" title="按系统设置中的命名规则自动生成计算机名">[自动生成编号]</span></label><input id="inComp" placeholder="如：MD26HQ0001（可在系统设置自定义生成规则）"></div>
+            <div><label>工位 / 存放位置（选填）</label><input id="inLoc" list="dlLoc" placeholder="如：3楼东区A12 / IT库房2层"></div>
+            <div class="form-group-title">配置信息</div>
+            <div><label>出厂日期</label><input id="inDate" type="date"></div>
+            <div><label>状态</label><select id="inStatus" onchange="toggleNewInput('inStatus','newInStatus')"></select><input id="newInStatus" placeholder="输入新增状态" style="display:none;margin-top:6px"></div>
+            <div><label>系统</label><select id="inSys" onchange="toggleNewInput('inSys','newInSys')"></select><input id="newInSys" placeholder="输入新增系统" style="display:none;margin-top:6px"></div>
+            <div><label>版本</label><select id="inVer" onchange="toggleNewInput('inVer','newInVer')"></select><input id="newInVer" placeholder="输入新增版本" style="display:none;margin-top:6px"></div>
+            <div><label>内存</label><select id="inMem" onchange="toggleNewInput('inMem','newInMem')"></select><input id="newInMem" placeholder="输入新增内存" style="display:none;margin-top:6px"></div>
+            <div><label>CPU（选填）</label><input id="inCpu" list="dlCpu" placeholder="如：Intel i7-13700 / M3 Pro"></div>
+            <div><label>硬盘（选填）</label><input id="inDisk" list="dlDisk" placeholder="如：512GB NVMe / 1TB SSD"></div>
+            <div><label>显卡（选填）</label><input id="inGpu" list="dlGpu" placeholder="如：核显 / RTX 4060 8GB"></div>
+            <div><label>MAC地址（选填，便于排障）</label><input id="inMac" placeholder="如：AA-BB-CC-11-22-33"></div>
+            <div class="feat-warranty-field"><label>保修到期日（选填，用于维保提醒）</label><input id="inWarranty" type="date"></div>
+            <div class="feat-warranty-field"><label>借用归还日（选填，临时借出设备可填）</label><input id="inBorrowDue" type="date"></div>
+            <div class="form-group-title feat-lease-field">权属与租赁计费（租用设备填写，自有设备保持默认即可）</div>
+            <div class="feat-lease-field"><label>设备权属</label><select id="inOwnership" onchange="toggleAssetLeaseFields()"><option value="自有">自有设备</option><option value="租用">租用设备</option></select></div>
+            <div class="feat-lease-field asset-lease-sub" style="display:none"><label>租赁商 / 资产来源</label><input id="inVendor" list="dlLeaseVendor" placeholder="如：易点云 / 戴尔租赁 / 公司设备池"></div>
+            <div class="feat-lease-field asset-lease-sub" style="display:none"><label style="display:flex;justify-content:space-between;align-items:center"><span>性能配置档位</span><span style="color:var(--primary);cursor:pointer;font-size:12px;font-weight:600" onclick="applyAssetTierSpecs()" title="按所选档位同步填入参考 CPU/内存/硬盘/显卡">[同步档位配置]</span></label><select id="inLeaseTier" onchange="onAssetLeaseTierChange()"></select></div>
+            <div class="feat-lease-field asset-lease-sub" style="display:none"><label>计费方式</label><select id="inLeaseCycle" onchange="updateAssetLeasePreview()"><option value="按月">按月计费</option><option value="按天">按天计费</option><option value="按小时">按小时计费</option></select></div>
+            <div class="feat-lease-field asset-lease-sub" style="display:none"><label style="display:flex;justify-content:space-between;align-items:center"><span>租赁单价（元）</span><span style="color:var(--primary);cursor:pointer;font-size:12px;font-weight:600" onclick="toggleHwEstimator('asset')" title="按 CPU 核数/内存/硬盘/显卡快速估算参考月租">[按配置估算]</span></label><input id="inLeasePrice" type="number" min="0" step="0.01" placeholder="如：180" oninput="updateAssetLeasePreview()"></div>
+            <div class="feat-lease-field asset-lease-sub" style="display:none"><label>起租日期</label><input id="inLeaseStart" type="date" onchange="updateAssetLeasePreview()"></div>
+            <div class="feat-lease-field asset-lease-sub" style="display:none"><label>租期到期日（用于到期预警）</label><input id="inLeaseDue" type="date" onchange="updateAssetLeasePreview()"></div>
+            <div class="feat-lease-field asset-lease-sub" style="display:none"><label>退租日期（留空表示在租中）</label><input id="inLeaseEnd" type="date" onchange="updateAssetLeasePreview()"></div>
+            <div class="hw-est-pop" id="assetHwEstBox" style="display:none">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <b style="font-size:12.5px">按硬件规格估算建议月租（参考系数可在「系统设置 → 租赁与资费」调整）</b>
+                <button type="button" class="btn-clear-filter" style="padding:2px 8px;font-size:12px" onclick="toggleHwEstimator('asset', false)">收起</button>
+              </div>
+              <div class="hw-est-grid">
+                <div><label style="font-size:12px">CPU 核数</label><input id="estAssetCpu" type="number" min="0" step="1" placeholder="如：8"></div>
+                <div><label style="font-size:12px">内存（GB）</label><input id="estAssetMem" type="number" min="0" step="1" placeholder="如：16"></div>
+                <div><label style="font-size:12px">硬盘（TB）</label><input id="estAssetDisk" type="number" min="0" step="0.25" placeholder="如：0.5"></div>
+                <div><label style="font-size:12px">独立显卡（张）</label><input id="estAssetGpu" type="number" min="0" step="1" placeholder="如：0"></div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap">
+                <span id="estAssetResult" style="font-size:12.5px;color:var(--text-sub)">填入硬件参数后点击填入单价</span>
+                <button type="button" class="soft-primary" style="padding:4px 10px;font-size:12px" onclick="applyHwEstimate('asset')">计算并填入单价</button>
+              </div>
+            </div>
+            <div class="lease-preview-bar feat-lease-field asset-lease-sub" id="assetLeasePreview" style="display:none"></div>
+            <div class="form-group-title feat-finance-field" style="display:none">财务采购与折旧信息（自有资产选填，用于净值汇总与财务对账）</div>
+            <div class="feat-finance-field" style="display:none"><label>财务固定资产编号</label><input id="inFinAssetNo" placeholder="如：FA-2026-0018"></div>
+            <div class="feat-finance-field" style="display:none"><label>采购原值（元）</label><input id="inFinCost" type="number" min="0" step="0.01" placeholder="如：6499"></div>
+            <div class="feat-finance-field" style="display:none"><label>采购入账日期（留空默认按出厂日期）</label><input id="inFinDate" type="date"></div>
+            <div class="feat-finance-field" style="display:none"><label>采购供应商</label><input id="inFinSupplier" list="dlFinSupplier" placeholder="如：京东企业购 / 联想直供"></div>
+            <div class="feat-finance-field" style="display:none"><label>折旧年限（年，留空按系统默认）</label><input id="inFinYears" type="number" min="1" max="20" step="1" placeholder="默认 3"></div>
+            <div class="feat-finance-field" style="display:none"><label>预计净残值率（%，留空按系统默认）</label><input id="inFinResidual" type="number" min="0" max="50" step="1" placeholder="默认 5"></div>
+            <div id="assetCustomFieldsTitle" class="form-group-title" style="display:none">自定义扩展字段</div>
+            <div id="assetCustomFieldsWrap" style="display:contents"></div>
+            <div class="form-group-title">备注与流转记录</div>
+            <div class="full"><label>备注（手动填写设备说明，退库/移交不会覆盖此处）</label><textarea id="inNote" rows="2" placeholder="例如：会议室专用、已升级 16GB 内存等"></textarea></div>
+            <div class="full"><label>流转记录（系统在退库、移交或修改使用人时自动追加，也可手动补充）</label><textarea id="inHistory" rows="2" placeholder="例如：2026-11-18 王五退库；2026-11-20 张三→李四"></textarea></div>
+            <div class="full">
+              <label>维修 / 故障记录（选填，用于复盘设备返修与维保成本）</label>
+              <textarea id="inRepairLog" rows="2" placeholder="例如：2026-10-12 更换主板电池（¥180）；2026-12-01 重装系统并更换散热风扇（保内免费）"></textarea>
+              <div class="repair-quick-row">
+                <input id="inRepairDate" type="date" title="维修日期">
+                <input id="inRepairDesc" placeholder="快速登记：故障描述 / 处理方式（如：更换固态硬盘）">
+                <input id="inRepairCost" type="number" min="0" step="1" placeholder="费用(元)">
+                <button type="button" class="secondary" onclick="appendQuickRepair('form')">＋ 追加</button>
+              </div>
+            </div>
+          </div>
+          <p class="note">附件：先填类别和 SN 号再传照片；显示器只留 1 张，主机/笔记本最多 10 张；照片按「附件/类别/使用人_SN号/」存放。</p>
+          <div class="toolbar">
+            <button onclick="saveForm(false)">保存</button>
+            <button class="btn-continue" id="btnSaveAndNext" onclick="saveForm(true)" title="保存当前记录并保留同批次通用参数（类别/机构/品牌/型号/日期/配置），仅清空 SN 与使用人，方便连扫批量录入">保存并继续录入（保留同批）</button>
+            <button class="secondary" onclick="uploadPhotoFromForm()">上传照片</button>
+            <button class="secondary" onclick="pickAttachDir()">授权附件文件夹</button>
+            <button class="secondary" onclick="resetForm()">清空表单</button>
+            <button class="secondary" onclick="navAction('asset-list')">取消，回到列表</button>
+          </div>
+          <datalist id="dlCat"></datalist>
+          <datalist id="dlInst"></datalist>
+          <datalist id="dlBrand"></datalist>
+          <datalist id="dlModel"></datalist>
+          <datalist id="dlStatus"></datalist>
+          <datalist id="dlSys"></datalist>
+          <datalist id="dlVer"></datalist>
+          <datalist id="dlMem"></datalist>
+          <datalist id="dlLoc"></datalist>
+          <datalist id="dlCpu"></datalist>
+          <datalist id="dlDisk"></datalist>
+          <datalist id="dlGpu"></datalist>
+          <datalist id="dlLeaseVendor"></datalist>
+          <datalist id="dlFinSupplier"></datalist>
+        </div>
+      </div>
+
+      <!-- ==================== 2.5 终端资产盘点表（纯设备实物数量核对，不影响原 CSV 结构） ==================== -->
+      <div id="tab-inventory" class="tab" style="display:none">
+        <!-- 顶部盘点进度看板 -->
+        <div class="inv-progress-card no-print">
+          <div class="inv-prog-head">
+            <div>
+              <span class="inv-prog-title">终端资产实物盘点进度</span>
+              <span class="note" style="display:inline;margin-left:8px">盘点进度自动保存在本地浏览器，刷新或关闭网页不会丢失（按机构 → 使用人归组，方便按工位核对）</span>
+            </div>
+            <span class="inv-prog-pct" id="invProgPct">0%（0 / 0）</span>
+          </div>
+          <div class="inv-prog-track" id="invProgTrack">
+            <div class="inv-prog-seg" style="width:0%;background:#10b981"></div>
+            <div class="inv-prog-seg" style="width:0%;background:#f59e0b"></div>
+            <div class="inv-prog-seg" style="width:0%;background:#ef4444"></div>
+          </div>
+          <div class="inv-stat-pills" id="invStatPills"></div>
+        </div>
+
+        <div class="panel no-print">
+          <div class="action-bar">
+            <div class="action-group-left">
+              <button onclick="exportInventoryExcel()">导出盘点结果 Excel</button>
+              <button class="soft-primary" onclick="printInventoryBlank()">打印空白纸质盘点表</button>
+              <button class="secondary" onclick="batchMarkInventoryOk()">当前筛选全部标为相符</button>
+              <button class="secondary" onclick="exportInventoryProgressJson()" title="将本机盘点打钩状态与盘盈清单导出为 JSON，发给同事汇总">导出进度 JSON</button>
+              <button class="secondary" onclick="document.getElementById('importInvProgressJson').click()" title="导入并智能合并同事导出的盘点进度 JSON（按 SN 无损合并）">合并同事进度</button>
+              <input type="file" id="importInvProgressJson" accept=".json" style="display:none" onchange="onImportInvProgressFile(event)">
+            </div>
+            <div class="action-group-right">
+              <button class="secondary" onclick="navAction('asset-list')">返回资产列表</button>
+              <button class="danger" onclick="resetInventoryAll()">清空盘点记录重盘</button>
+            </div>
+          </div>
+
+          <!-- 快捷定位与一键打钩条 -->
+          <div class="inv-quick-bar">
+            <input id="invQuickVerify" placeholder="输入或扫描 SN 号 / 计算机名 / 使用人姓名按回车：精确命中自动标为「✓ 相符」，多人多机自动筛选…" onkeydown="onInvQuickKeydown(event)">
+            <button onclick="runInvQuickVerify()">查找并标为相符</button>
+            <button type="button" class="soft-primary" onclick="openMobileScannerModal('inventory')" title="使用手机/平板/电脑摄像头实时扫 QR/条码，或离线拍照识码自动打钩">📷 摄像头 / 拍照扫码</button>
+            <button class="secondary" onclick="focusInvExtraAdd()" title="现场发现台账里没有的设备，临时记入漏录区">＋ 记入现场漏录设备</button>
+          </div>
+
+          <!-- 盘点范围筛选 -->
+          <div class="filters" style="grid-template-columns:repeat(6,1fr)">
+            <div><label>盘点机构范围</label><select id="invFInst" onchange="renderInventory()"><option value="">全部机构</option></select></div>
+            <div><label>类别范围</label><select id="invFCat" onchange="renderInventory()"><option value="">全部类别</option></select></div>
+            <div><label>台账状态</label><select id="invFStatus" onchange="renderInventory()"><option value="">全部状态</option></select></div>
+            <div><label>盘点结果</label>
+              <select id="invFState" onchange="renderInventory()">
+                <option value="">全部</option>
+                <option value="pending">待盘点</option>
+                <option value="ok">✓ 相符</option>
+                <option value="diff">! 信息有差异</option>
+                <option value="miss">✕ 未找到</option>
+              </select>
+            </div>
+            <div><label>关键字过滤（姓名/SN/型号/差异）</label><input id="invFKw" placeholder="输入关键字筛选…" oninput="debouncedRenderInventory()"></div>
+            <div><label>&nbsp;</label><button class="btn-clear-filter" style="width:100%" onclick="clearInvFilters()">清空筛选</button></div>
+          </div>
+          <div class="msg" id="invMsg"></div>
+        </div>
+
+        <!-- 应盘设备清单（屏幕端交互打钩 + 打印空白纸质表双模式） -->
+        <div class="panel">
+          <div class="print-sheet-header" id="invPrintHeader">
+            <div class="print-sheet-title" id="invPrintTitle">终端资产实物盘点表（空白核对单）</div>
+            <div class="print-sheet-meta" id="invPrintMeta"></div>
+          </div>
+          <div class="overflow">
+            <table id="invTable">
+              <thead>
+                <tr>
+                  <th style="width:46px">序号</th>
+                  <th class="inv-print-only" style="width:105px">所属机构</th>
+                  <th class="inv-print-only" style="width:76px">使用人</th>
+                  <th style="width:68px">类别</th>
+                  <th>品牌与型号</th>
+                  <th>SN号</th>
+                  <th>计算机名</th>
+                  <th style="width:66px">台账状态</th>
+                  <th class="inv-screen-only" style="width:236px">盘点打钩标记</th>
+                  <th class="inv-screen-only" style="min-width:170px">盘点差异说明</th>
+                  <th class="inv-screen-only no-print" style="width:94px">操作</th>
+                  <th class="inv-print-only" style="width:155px">实物核对</th>
+                  <th class="inv-print-only" style="width:150px">盘点差异备注</th>
+                </tr>
+              </thead>
+              <tbody id="invTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 现场发现台账漏录设备临时记录区 -->
+        <div class="panel no-print" id="invExtraPanel">
+          <h2><span>现场发现台账漏录的设备（临时记录，可一键补录进正式资产表）</span><span class="ver-badge" id="invExtraCountBadge">0 台</span></h2>
+          <div class="form" style="grid-template-columns:1.3fr 0.9fr 1.3fr 1fr 1.5fr auto;align-items:end;margin-bottom:12px">
+            <div><label>设备 SN 号 <b>*</b></label><input id="invExSn" placeholder="如：PC20260088"></div>
+            <div><label>类别</label><select id="invExCat"><option>主机</option><option>显示器</option><option>笔记本</option><option>其他</option></select></div>
+            <div><label>品牌与型号</label><input id="invExModel" placeholder="如：Lenovo 启天M450"></div>
+            <div><label>现场实际使用人</label><input id="invExUser" placeholder="如：张三 / 公共工位"></div>
+            <div><label>位置与情况备注</label><input id="invExNote" placeholder="如：三楼财务室靠窗工位，台账未登记"></div>
+            <div><button onclick="addInvExtra()">＋ 记入漏录</button></div>
+          </div>
+          <div class="overflow" style="max-height:260px">
+            <table>
+              <thead><tr><th style="width:46px">序号</th><th>SN号</th><th>类别</th><th>品牌与型号</th><th>实际使用人</th><th>情况备注</th><th>记录时间</th><th style="width:145px">操作</th></tr></thead>
+              <tbody id="invExtraTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+

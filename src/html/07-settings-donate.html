@@ -1,0 +1,761 @@
+      <!-- ==================== 6. 系统设置（分栏导航式精简架构） ==================== -->
+      <div id="tab-settings" class="tab" style="display:none">
+        <div class="settings-header">
+          <div>
+            <h2 class="settings-header-title" style="border:none;padding:0;margin:0">系统设置</h2>
+            <p class="settings-header-desc">按分类管理业务模块、增强功能、自动保存提醒、计算机名规则与配置迁移；开关类选项点击即生效，其余字段点右侧保存。</p>
+          </div>
+          <div class="settings-header-actions toolbar" style="margin:0">
+            <button onclick="saveTextConfig()">保存全部系统设置</button>
+          </div>
+        </div>
+        <div class="msg" id="settingsMsg" style="margin:-8px 0 12px"></div>
+
+        <div class="settings-shell">
+          <nav class="settings-nav" aria-label="系统设置分类">
+            <button type="button" class="settings-nav-btn active" data-st-tab="modules" onclick="switchSettingsTab('modules')">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span>模块与功能</span>
+              <span class="settings-nav-count" id="stNavModCount">9/9</span>
+            </button>
+            <button type="button" class="settings-nav-btn" data-st-tab="behavior" onclick="switchSettingsTab('behavior')">
+              <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>保存与提醒</span>
+            </button>
+            <button type="button" class="settings-nav-btn" data-st-tab="fields" onclick="switchSettingsTab('fields')">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span>字段管理</span>
+              <span class="settings-nav-count" id="stNavCfCount">0</span>
+            </button>
+            <button type="button" class="settings-nav-btn" data-st-tab="lease" onclick="switchSettingsTab('lease')">
+              <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>
+              <span>租赁与资费</span>
+            </button>
+            <button type="button" class="settings-nav-btn" data-st-tab="naming" onclick="switchSettingsTab('naming')">
+              <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              <span>计算机名规则</span>
+            </button>
+            <button type="button" class="settings-nav-btn" data-st-tab="appearance" onclick="switchSettingsTab('appearance')">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <span>外观与密度</span>
+            </button>
+            <button type="button" class="settings-nav-btn" data-st-tab="backup" onclick="switchSettingsTab('backup')">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>备份与重置</span>
+            </button>
+          </nav>
+
+          <div class="settings-content">
+            <!-- 1. 模块与功能 -->
+            <div class="settings-pane active" id="stPane-modules">
+              <div class="settings-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">核心业务模块</div>
+                    <div class="settings-sec-sub">关闭后侧边栏、状态栏与首页同步隐藏，本地 CSV 文件不会删除</div>
+                  </div>
+                  <div class="settings-sec-presets">
+                    <button type="button" class="settings-preset-btn" onclick="applyModulePreset('asset-only')">纯终端资产</button>
+                    <button type="button" class="settings-preset-btn" onclick="applyModulePreset('asset-rack')">资产 + 机房</button>
+                    <button type="button" class="settings-preset-btn" onclick="applyModulePreset('asset-drive')">资产 + 公共盘</button>
+                    <button type="button" class="settings-preset-btn" onclick="applyModulePreset('all')">全部开启</button>
+                  </div>
+                </div>
+                <div class="settings-row-list">
+                  <label class="mod-switch-card" id="modCardAsset">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">终端资产管理 <span class="mod-state-tag" id="modTagAsset">已启用</span></span>
+                      <span class="mod-switch-desc">主机、显示器、笔记本及外设台账记录、筛选与流转追踪</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgModAsset" onchange="onModuleSwitchChange('asset')"><span class="toggle-slider"></span></span>
+                  </label>
+                  <label class="mod-switch-card" id="modCardRack">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">机房与机柜管理 <span class="mod-state-tag" id="modTagRack">已启用</span></span>
+                      <span class="mod-switch-desc">机柜立面图、U 位分配、交换机/服务器登记与 PNG 导出</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgModRack" onchange="onModuleSwitchChange('rack')"><span class="toggle-slider"></span></span>
+                  </label>
+                  <label class="mod-switch-card" id="modCardDrive">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">公共盘权限管理 <span class="mod-state-tag" id="modTagDrive">已启用</span></span>
+                      <span class="mod-switch-desc">共享盘成员权限台账、离职移除与域账号对账</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgModDrive" onchange="onModuleSwitchChange('drive')"><span class="toggle-slider"></span></span>
+                  </label>
+                  <label class="mod-switch-card" id="modCardInv">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">终端资产盘点表 <span class="mod-state-tag" id="modTagInv">已启用</span></span>
+                      <span class="mod-switch-desc">按工位归组打钩、扫码枪核对与空白盘点表打印</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgModInv" onchange="onModuleSwitchChange('inventory')"><span class="toggle-slider"></span></span>
+                  </label>
+                  <label class="mod-switch-card" id="modCardHome">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">首页（数据概览） <span class="mod-state-tag" id="modTagHome">已启用</span></span>
+                      <span class="mod-switch-desc">汇总 KPI 卡片、SVG 分布图表与台账巡检健康条</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgModHome" onchange="onModuleSwitchChange('home')"><span class="toggle-slider"></span></span>
+                  </label>
+                  <label class="mod-switch-card is-off" id="modCardOps">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">软件授权 / 域名证书 / IT 耗材（轻量可选） <span class="mod-state-tag" id="modTagOps">已关闭</span></span>
+                      <span class="mod-switch-desc">独立管理软件 License、SSL 证书到期预警与硒鼓/键鼠等耗材库存（默认关闭，按需开启）</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgModOps" onchange="onModuleSwitchChange('ops')"><span class="toggle-slider"></span></span>
+                  </label>
+                  <label class="mod-switch-card is-off" id="modCardIpam">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">轻量 IP / VLAN 地址池（IPAM，可选） <span class="mod-state-tag" id="modTagIpam">已关闭</span></span>
+                      <span class="mod-switch-desc">按 /24 网段 256 格可视化矩阵管理 IP 占用、预留、VLAN、MAC 与冲突检测（独立 CSV）</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgModIpam" onchange="onModuleSwitchChange('ipam')"><span class="toggle-slider"></span></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="settings-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">增强功能按需开关</div>
+                    <div class="settings-sec-sub">不需要时可随时关闭，保持界面最精简；历史数据完好保留</div>
+                  </div>
+                  <div class="settings-sec-presets">
+                    <button type="button" class="settings-preset-btn" onclick="applyFeaturePreset('all')">全部开启</button>
+                    <button type="button" class="settings-preset-btn" onclick="applyFeaturePreset('none')">全部关闭（极简）</button>
+                  </div>
+                </div>
+                <div class="settings-row-list">
+                  <label class="mod-switch-card" id="featCardReceipt">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">A4 领用 / 退库 / 交接签收单 <span class="mod-state-tag" id="featTagReceipt">已启用</span></span>
+                      <span class="mod-switch-desc">人员明细弹窗、批量栏与行菜单一键打印标准 A4 签字单</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgFeatReceipt" onchange="onFeatureSwitchChange('receiptPrint')"><span class="toggle-slider"></span></span>
+                  </label>
+                  <label class="mod-switch-card" id="featCardOffboard">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">员工离职清退交接向导 <span class="mod-state-tag" id="featTagOffboard">已启用</span></span>
+                      <span class="mod-switch-desc">一屏集中处理离职员工硬件退库/移交与公共盘权限清退</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgFeatOffboard" onchange="onFeatureSwitchChange('offboardWizard')"><span class="toggle-slider"></span></span>
+                  </label>
+                  <label class="mod-switch-card" id="featCardWarranty">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">维保到期 &amp; 借用归还提醒 <span class="mod-state-tag" id="featTagWarranty">已启用</span></span>
+                      <span class="mod-switch-desc">表单与主表支持选填保修到期日/借用归还日，首页健康栏自动预警</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgFeatWarranty" onchange="onFeatureSwitchChange('warrantyBorrow')"><span class="toggle-slider"></span></span>
+                  </label>
+                  <label class="mod-switch-card" id="featCardLabelQr">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">资产标签二维码（QR）模式 <span class="mod-state-tag" id="featTagLabelQr">已启用</span></span>
+                      <span class="mod-switch-desc">A4 贴纸打印支持纯前端离线 SVG 二维码，手机扫码直读设备信息</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgFeatLabelQr" onchange="onFeatureSwitchChange('labelQr')"><span class="toggle-slider"></span></span>
+                  </label>
+                  <label class="mod-switch-card" id="featCardSavedViews">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">资产自定义快捷视图 <span class="mod-state-tag" id="featTagSavedViews">已启用</span></span>
+                      <span class="mod-switch-desc">资产列表顶部展示常用筛选胶囊，并支持将任意筛选组合保存为个人快捷视图</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgFeatSavedViews" onchange="onFeatureSwitchChange('savedViews')"><span class="toggle-slider"></span></span>
+                  </label>
+                  <label class="mod-switch-card" id="featCardAuditLog">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">全局操作审计日志 <span class="mod-state-tag" id="featTagAuditLog">已启用</span></span>
+                      <span class="mod-switch-desc">自动记录新增、修改、批量退库、导入与备份流水（纯本地存储，支持导出 CSV）</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgFeatAuditLog" onchange="onFeatureSwitchChange('auditLog')"><span class="toggle-slider"></span></span>
+                  </label>
+                  <label class="mod-switch-card" id="featCardLease">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">设备租赁与按配置时长计费 <span class="mod-state-tag" id="featTagLease">已启用</span></span>
+                      <span class="mod-switch-desc">支持终端电脑与机房服务器标注「自有/租用」、按配置档位与租期自动核算费用、到期预警与月度 Excel 对账单</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgFeatLease" onchange="onFeatureSwitchChange('leaseBilling')"><span class="toggle-slider"></span></span>
+                  </label>
+                  <label class="mod-switch-card" id="featCardFinance">
+                    <div class="mod-switch-info">
+                      <span class="mod-switch-title">自有资产轻财务与简易折旧 <span class="mod-state-tag" id="featTagFinance">已关闭</span></span>
+                      <span class="mod-switch-desc">按需记录采购原值、采购日期、供应商、财务资产编号与折旧年限，自动核算资产净值并导出财务对账表</span>
+                    </div>
+                    <span class="toggle-pill"><input type="checkbox" id="cfgFeatFinance" onchange="onFeatureSwitchChange('financeDepreciation')"><span class="toggle-slider"></span></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. 保存与提醒 -->
+            <div class="settings-pane" id="stPane-behavior">
+              <div class="settings-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">保存行为与启动偏好</div>
+                    <div class="settings-sec-sub">控制本地 CSV 自动落盘策略与打开工作台时的默认页面</div>
+                  </div>
+                </div>
+                <div class="settings-sec-body">
+                  <div class="settings-form-grid">
+                    <div>
+                      <label>打开工作台时的默认启动页面</label>
+                      <select id="cfgDefaultPage">
+                        <option value="last">记住上次停留页面</option>
+                        <option value="home">始终打开：首页（数据概览）</option>
+                        <option value="asset-list">始终打开：终端资产列表</option>
+                        <option value="rack-list">始终打开：机房与机柜管理</option>
+                        <option value="drive-list">始终打开：公共盘权限管理</option>
+                        <option value="lease-list">始终打开：租赁与费用对账</option>
+                        <option value="ops-list">始终打开：软件证书与耗材</option>
+                        <option value="ipam-list">始终打开：IP 与网段地址池</option>
+                      </select>
+                    </div>
+                    <div class="feat-receipt-cfg">
+                      <label>A4 签收单默认抬头单位名称（留空使用主标题）</label>
+                      <input id="cfgReceiptOrgTitle" placeholder="如：XX科技有限公司 · 信息技术部">
+                    </div>
+                    <div class="full">
+                      <label class="settings-check-row" style="margin:0">
+                        <input type="checkbox" id="cfgAutoSaveCsv">
+                        <span><b>改动后自动写回本地 CSV（免弹窗确认）</b><br><span style="color:var(--text-muted);font-size:12px">已授权文件直接写回时，新增/修改/退库后自动落盘；写入前仍会自动校验磁盘文件是否被外部修改，防止覆盖同事改动。</span></span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">多人协作与防冲突（公共盘软锁 + 行级三方合并）</div>
+                    <div class="settings-sec-sub">无需账号密码登录；通过本机署名、目录租约锁与三方行级合并，让小团队共享同一公共盘目录更安全顺手</div>
+                  </div>
+                  <button type="button" class="settings-preset-btn" onclick="openCollabCenterModal()">打开协作状态面板</button>
+                </div>
+                <div class="settings-sec-body">
+                  <div class="settings-form-grid">
+                    <div>
+                      <label>本机操作人署名（自动记住，仅用于软锁提示与审计日志）</label>
+                      <input id="cfgOperatorName" placeholder="如：张三 / 李四-桌面运维">
+                    </div>
+                    <div>
+                      <label>编辑软锁租约超时（分钟，超时未续期自动解锁防死锁）</label>
+                      <input id="cfgCollabLockTtl" type="number" min="1" max="30" placeholder="默认 3">
+                    </div>
+                    <div class="full">
+                      <label class="settings-check-row" style="margin:0">
+                        <input type="checkbox" id="cfgCollabSoftLock">
+                        <span><b>启用公共盘编辑软锁（在挂载目录维护 <code>.0xledger.lock.json</code> 租约文件）</b><br><span style="color:var(--text-muted);font-size:12px">多人挂载同一共享目录时自动显示谁正在编辑，支持一键申请/释放编辑权与过期自动解锁；单人使用零打扰。</span></span>
+                      </label>
+                    </div>
+                    <div class="full">
+                      <label class="settings-check-row" style="margin:0">
+                        <input type="checkbox" id="cfgCollabAutoMerge">
+                        <span><b>保存遇到外部修改时，自动执行「行级三方合并（3-Way Merge）」</b><br><span style="color:var(--text-muted);font-size:12px">同事改了不同行或同一行不同字段时自动无损合并写回；仅在双方同时修改同一行同一字段时才弹出对比选择。</span></span>
+                      </label>
+                    </div>
+                    <div class="full">
+                      <label class="settings-check-row" style="margin:0">
+                        <input type="checkbox" id="cfgSharedAuditCsv">
+                        <span><b>同步写入共享目录团队审计日志（<code>.0xledger.audit.csv</code>）</b><br><span style="color:var(--text-muted);font-size:12px">挂载共享文件夹后，除本机 IndexedDB 审计流水外，自动将关键操作追加到目录审计文件，同事之间可统一追溯变更记录。</span></span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">数据安全、历史快照与 CSV 防护</div>
+                    <div class="settings-sec-sub">写回 CSV 前自动留档时光机快照、IndexedDB 大容量草稿保护与 Excel 公式注入防护</div>
+                  </div>
+                  <button type="button" class="settings-preset-btn" onclick="openHistorySnapshotModal()">查看历史快照（时光机）</button>
+                </div>
+                <div class="settings-sec-body">
+                  <div class="settings-form-grid">
+                    <div>
+                      <label>每个模块最多保留的历史快照份数（1~50）</label>
+                      <input id="cfgHistorySnapshotLimit" type="number" min="1" max="50" placeholder="默认 10">
+                    </div>
+                    <div>
+                      <label>默认折旧年限 / 残值率（开启轻财务模块时生效）</label>
+                      <div style="display:flex;gap:8px">
+                        <input id="cfgFinanceYears" type="number" min="1" max="20" placeholder="3 年" style="flex:1">
+                        <input id="cfgFinanceResidual" type="number" min="0" max="50" step="1" placeholder="5%" style="flex:1">
+                      </div>
+                    </div>
+                    <div class="full">
+                      <label class="settings-check-row" style="margin:0">
+                        <input type="checkbox" id="cfgAutoHistorySnapshot">
+                        <span><b>保存前自动生成本地历史快照（写入挂载目录 <code>.0xledger_history/</code>）</b><br><span style="color:var(--text-muted);font-size:12px">每次写回正式 CSV 前自动备份上一版本，误删或误改后可在「历史快照（时光机）」一键恢复任意版本。</span></span>
+                      </label>
+                    </div>
+                    <div class="full">
+                      <label class="settings-check-row" style="margin:0">
+                        <input type="checkbox" id="cfgCsvFormulaGuard">
+                        <span><b>导出报表 CSV 时启用 Excel 公式注入防护</b><br><span style="color:var(--text-muted);font-size:12px">自动为以 <code>= + @</code> 或非数字 <code>-</code> 开头的导出单元格添加前导单引号，避免 Excel 打开时误执行公式。</span></span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">巡检与超期预警阈值</div>
+                    <div class="settings-sec-sub">用于首页健康巡检栏与资产列表高亮提醒</div>
+                  </div>
+                </div>
+                <div class="settings-sec-body">
+                  <div class="settings-form-grid">
+                    <div>
+                      <label>在用终端超期换机年限（年，填 0 关闭提醒）</label>
+                      <input id="cfgReplaceYears" type="number" min="0" max="20" placeholder="默认 5">
+                    </div>
+                    <div class="feat-warranty-cfg">
+                      <label>保修到期提前预警天数（天，填 0 关闭临期提醒）</label>
+                      <input id="cfgWarrantyWarnDays" type="number" min="0" max="365" placeholder="默认 60">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2.5 字段管理（现有内置字段改名/启停 + 自定义扩展字段增删改） -->
+            <div class="settings-pane" id="stPane-fields">
+              <div class="settings-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">一、现有内置字段修改（改显示名称 / 表单与列表启停）</div>
+                    <div class="settings-sec-sub">可把现有列改成公司习惯的名称（如将「机构」改为「部门」、「出厂日期」改为「采购日期」），并关闭不需要的内置字段（表单与表格同步隐藏）；底层自动映射，100% 兼容旧 CSV 不丢数据。</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    <div class="cf-scope-tabs" id="cfScopeTabs">
+                      <button type="button" class="active" data-scope="asset" onclick="switchCustomFieldScope('asset')">终端资产表</button>
+                      <button type="button" data-scope="rack" onclick="switchCustomFieldScope('rack')">机房设备表</button>
+                    </div>
+                    <button type="button" class="settings-preset-btn" onclick="resetBuiltinFieldOverrides()">恢复默认名称与显示</button>
+                  </div>
+                </div>
+                <div class="settings-sec-body">
+                  <div class="overflow" style="border:1px solid var(--border);border-radius:10px;max-height:360px">
+                    <table class="cf-list-table">
+                      <thead>
+                        <tr>
+                          <th style="width:130px">系统原字段名</th>
+                          <th style="width:220px">自定义显示名称（留空用原名）</th>
+                          <th>适用说明</th>
+                          <th style="width:110px">启用显示</th>
+                        </tr>
+                      </thead>
+                      <tbody id="builtinFieldSettingsTbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">二、自定义扩展字段（支持新增、在线修改与排序）</div>
+                    <div class="settings-sec-sub">自由追加公司专属字段（如固定资产编号、采购合同号、成本中心、机柜功耗等）；修改字段名称时自动迁移当前台账数据，所有自定义列自动写入 CSV 表尾并随配置 JSON 迁移。</div>
+                  </div>
+                </div>
+                <div class="settings-sec-body">
+                  <input type="hidden" id="cfEditIdx" value="-1">
+                  <div class="settings-form-grid" style="grid-template-columns:1.3fr 1fr 1.6fr auto;align-items:end;margin-bottom:14px">
+                    <div>
+                      <label id="cfFormNameLabel">新增字段名称 <b>*</b></label>
+                      <input id="cfNewName" placeholder="如：固定资产编号 / 成本中心 / 合同号">
+                    </div>
+                    <div>
+                      <label>字段类型</label>
+                      <select id="cfNewType" onchange="onCfNewTypeChange()">
+                        <option value="text">单行文本</option>
+                        <option value="select">下拉选项</option>
+                        <option value="date">日期（YYYY-MM-DD）</option>
+                        <option value="number">数字</option>
+                      </select>
+                    </div>
+                    <div id="cfNewOptionsWrap">
+                      <label id="cfNewOptLabel">输入提示（选填）</label>
+                      <input id="cfNewOptions" placeholder="如：FA-2026-001（下拉类型时用逗号分隔选项）">
+                    </div>
+                    <div style="display:flex;gap:6px">
+                      <button type="button" id="cfSubmitBtn" onclick="addCustomFieldFromSettings()">＋ 添加字段</button>
+                      <button type="button" class="secondary" id="cfCancelEditBtn" style="display:none" onclick="cancelEditCustomField()">取消</button>
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px;font-size:12.5px;color:var(--text-sub)">
+                    <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0"><input type="checkbox" id="cfNewShowInTable" checked> 默认在主表显示（资产表可在「列显示 ▾」随时调整）</label>
+                    <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0"><input type="checkbox" id="cfNewSearchable" checked> 加入快速检索关键字匹配</label>
+                  </div>
+                  <div class="overflow" style="border:1px solid var(--border);border-radius:10px">
+                    <table class="cf-list-table">
+                      <thead>
+                        <tr>
+                          <th>字段名称</th>
+                          <th>类型</th>
+                          <th>选项 / 提示</th>
+                          <th>主表显示</th>
+                          <th>参与搜索</th>
+                          <th style="width:210px">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody id="cfSettingsTbody"></tbody>
+                    </table>
+                  </div>
+                  <div id="cfDetectedExtraBox" style="display:none;margin-top:12px;padding:10px 12px;border-radius:9px;border:1px dashed var(--border);background:var(--subtle-bg);font-size:12.5px"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2.6 租赁计费规则与性能配置档位 -->
+            <div class="settings-pane" id="stPane-lease">
+              <div class="settings-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">租赁计费口径与到期预警</div>
+                    <div class="settings-sec-sub">统一控制终端电脑与机房服务器的租期折算方式和首页预警天数（修改后点右上角「保存全部系统设置」生效）</div>
+                  </div>
+                </div>
+                <div class="settings-sec-body">
+                  <div class="settings-form-grid">
+                    <div>
+                      <label>按月计费零头天数折算口径</label>
+                      <select id="cfgLeaseMonthRule">
+                        <option value="exact30">按天精确折算（月租 ÷ 30 × 实际天数）</option>
+                        <option value="calendar">按自然月实际天数折算（当月 28/30/31 天）</option>
+                        <option value="halfMonth">半月阶梯（不足 15 天按半月，满 15 天按整月）</option>
+                        <option value="ceilMonth">整月阶梯（不足 1 个月按整月计费）</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label>租期到期提前预警天数（天，填 0 关闭临期提醒）</label>
+                      <input id="cfgLeaseWarnDays" type="number" min="0" max="365" placeholder="默认 30">
+                    </div>
+                    <div>
+                      <label>按小时计费时默认每日折算小时数（1~24）</label>
+                      <input id="cfgLeaseHoursPerDay" type="number" min="1" max="24" placeholder="默认 24（全天运行）">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">性能配置档位与标准单价表</div>
+                    <div class="settings-sec-sub">录入租用设备时选定档位自动带出参考单价与周期（单台设备仍可手工微调覆盖，互不影响历史记录）</div>
+                  </div>
+                  <div class="settings-sec-presets">
+                    <button type="button" class="settings-preset-btn" onclick="resetDefaultLeaseTiers()">恢复推荐示例档位</button>
+                  </div>
+                </div>
+                <div class="settings-sec-body">
+                  <div class="settings-form-grid" style="grid-template-columns:0.9fr 1.2fr 1.6fr 0.8fr 0.85fr auto;align-items:end;margin-bottom:12px">
+                    <div>
+                      <label>适用设备</label>
+                      <select id="ltNewScope"><option value="asset">终端电脑</option><option value="rack">机房服务器</option></select>
+                    </div>
+                    <div>
+                      <label>档位名称 <b>*</b></label>
+                      <input id="ltNewName" placeholder="如：研发高配本">
+                    </div>
+                    <div>
+                      <label>性能配置说明</label>
+                      <input id="ltNewSpec" placeholder="如：i7 / 32GB / 1TB / RTX4060">
+                    </div>
+                    <div>
+                      <label>计费周期</label>
+                      <select id="ltNewCycle"><option value="按月">按月</option><option value="按天">按天</option><option value="按小时">按小时</option></select>
+                    </div>
+                    <div>
+                      <label>标准单价(元) <b>*</b></label>
+                      <input id="ltNewPrice" type="number" min="0" step="0.01" placeholder="280">
+                    </div>
+                    <div>
+                      <button type="button" onclick="addLeaseTierFromSettings()">＋ 添加档位</button>
+                    </div>
+                  </div>
+                  <div class="overflow" style="border:1px solid var(--border);border-radius:10px">
+                    <table class="cf-list-table">
+                      <thead>
+                        <tr>
+                          <th>适用</th>
+                          <th>配置档位名称</th>
+                          <th>参考性能配置</th>
+                          <th>计费周期</th>
+                          <th>标准单价（元）</th>
+                          <th style="width:90px">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody id="leaseTierSettingsTbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">按硬件分项估算参考系数（月租，元/月）</div>
+                    <div class="settings-sec-sub">录入表单点击「按配置估算」时使用此系数快速算出建议月租，确认后仍以单台固定单价保存</div>
+                  </div>
+                </div>
+                <div class="settings-sec-body">
+                  <div class="settings-form-grid" style="grid-template-columns:repeat(4,1fr)">
+                    <div><label>CPU 每核（元/月）</label><input id="cfgRateCpu" type="number" min="0" step="0.5" placeholder="15"></div>
+                    <div><label>内存 每 GB（元/月）</label><input id="cfgRateMem" type="number" min="0" step="0.5" placeholder="4"></div>
+                    <div><label>硬盘 每 TB（元/月）</label><input id="cfgRateDisk" type="number" min="0" step="1" placeholder="30"></div>
+                    <div><label>独显/GPU 每张（元/月）</label><input id="cfgRateGpu" type="number" min="0" step="10" placeholder="400"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. 计算机名规则 -->
+            <div class="settings-pane" id="stPane-naming">
+              <div class="settings-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">计算机名自动生成规则</div>
+                    <div class="settings-sec-sub">用于终端资产录入页点击「自动生成编号」时按公司命名规范自动流水编号</div>
+                  </div>
+                </div>
+                <div class="settings-sec-body">
+                  <div class="settings-form-grid">
+                    <div><label>台式主机前缀</label><input id="cfgHostPrefix" placeholder="如：MD 或 PC" oninput="updateCompRulePreview()"></div>
+                    <div><label>笔记本前缀</label><input id="cfgLaptopPrefix" placeholder="如：ML 或 NB" oninput="updateCompRulePreview()"></div>
+                    <div>
+                      <label>末尾流水号位数</label>
+                      <select id="cfgCompPadLen" onchange="updateCompRulePreview()">
+                        <option value="3">3 位（如 001）</option>
+                        <option value="4">4 位（如 0001）</option>
+                        <option value="5">5 位（如 00001）</option>
+                      </select>
+                    </div>
+                    <div><label>默认机构简码（未匹配映射时使用）</label><input id="cfgDefaultInstCode" placeholder="如：HQ（可留空不拼机构码）" oninput="updateCompRulePreview()"></div>
+                    <div class="full">
+                      <label class="settings-check-row" style="margin:0">
+                        <input type="checkbox" id="cfgCompUseYear" onchange="updateCompRulePreview()">
+                        <span><b>拼接出厂年份后两位</b>（如 2026 年拼为 <code>26</code>；未填出厂日期时自动取今年年份）</span>
+                      </label>
+                    </div>
+                    <div class="full">
+                      <label>机构关键词与简码映射（选填，每行一条，格式：<code>机构关键词=简码</code>）</label>
+                      <textarea id="cfgInstCodeMap" rows="3" placeholder="例如：&#10;总公司=HQ&#10;北京=BJ&#10;上海=SH" oninput="updateCompRulePreview()"></textarea>
+                    </div>
+                    <div class="full">
+                      <div class="cfg-preview-bar" id="compRulePreview">生成效果预览：主机 MD26HQ0001 ｜ 笔记本 ML26HQ0001</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. 外观与密度 -->
+            <div class="settings-pane" id="stPane-appearance">
+              <div class="settings-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">主题与表格密度</div>
+                    <div class="settings-sec-sub">即时生效并自动记住偏好，打印时始终自动还原浅色白底黑字</div>
+                  </div>
+                </div>
+                <div class="settings-sec-body" style="display:flex;flex-direction:column;gap:14px">
+                  <div>
+                    <div style="font-size:12.5px;font-weight:500;color:var(--text-sub);margin-bottom:8px">界面主题</div>
+                    <div class="appearance-choice-grid">
+                      <button type="button" class="appearance-choice" id="stThemeLight" onclick="setThemeExplicit('light')">
+                        <span><span class="appearance-choice-title">浅色模式（Zinc Light）</span><span class="appearance-choice-sub">清爽柔和白底，适合白天办公与打印核对</span></span>
+                        <span class="appearance-choice-dot"></span>
+                      </button>
+                      <button type="button" class="appearance-choice" id="stThemeDark" onclick="setThemeExplicit('dark')">
+                        <span><span class="appearance-choice-title">暗黑模式（Zinc Dark）</span><span class="appearance-choice-sub">低眩光深灰护眼，适合机房或夜间运维</span></span>
+                        <span class="appearance-choice-dot"></span>
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <div style="font-size:12.5px;font-weight:500;color:var(--text-sub);margin-bottom:8px">表格行高密度</div>
+                    <div class="appearance-choice-grid">
+                      <button type="button" class="appearance-choice" id="stDensityNormal" onclick="setDensityExplicit('normal')">
+                        <span><span class="appearance-choice-title">标准舒适视图</span><span class="appearance-choice-sub">充裕呼吸感与行间距，日常浏览清晰不累眼</span></span>
+                        <span class="appearance-choice-dot"></span>
+                      </button>
+                      <button type="button" class="appearance-choice" id="stDensityCompact" onclick="setDensityExplicit('compact')">
+                        <span><span class="appearance-choice-title">紧凑高效视图</span><span class="appearance-choice-sub">同屏多看 35% 资产行，适合批量盘点与对账</span></span>
+                        <span class="appearance-choice-dot"></span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. 备份与重置 -->
+            <div class="settings-pane" id="stPane-backup">
+              <div class="settings-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">配置迁移与本地授权缓存</div>
+                    <div class="settings-sec-sub">换电脑时导出配置 JSON 并随台账文件夹拷走，新电脑导入即可一键还原全部规则与机柜结构</div>
+                  </div>
+                </div>
+                <div class="settings-sec-body">
+                  <div class="toolbar" style="margin:0">
+                    <button class="primary" onclick="exportFullWorkspaceZip()">一键打包整套备份 ZIP</button>
+                    <button class="secondary" onclick="exportAppConfig()">导出系统配置 JSON（含机柜结构）</button>
+                    <button class="secondary" onclick="document.getElementById('importConfigJson').click()">导入系统配置 JSON</button>
+                    <button class="secondary feat-auditlog-only" onclick="openAuditLogModal()">查看全局操作审计日志</button>
+                    <button class="secondary" onclick="clearLocalHandlesAndMemory()">清空本地文件与菜单记忆</button>
+                    <button class="secondary" onclick="openUsageNoticeModal()">查看使用须知与防冲突提醒</button>
+                  </div>
+                  <input type="file" id="importConfigJson" accept=".json" style="display:none">
+                </div>
+              </div>
+
+              <div class="settings-sec settings-danger-sec">
+                <div class="settings-sec-head">
+                  <div>
+                    <div class="settings-sec-title">危险操作区</div>
+                    <div class="settings-sec-sub">以下操作将重置系统配置项为出厂默认值（不会删除你磁盘上的 CSV 台账和附件照片）</div>
+                  </div>
+                </div>
+                <div class="settings-sec-body">
+                  <div class="toolbar" style="margin:0">
+                    <button class="danger" onclick="resetAllSettings()">恢复全部默认设置</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 9. 打赏支持页（任意金额 · 支付宝 / 微信离线二维码） ==================== -->
+      <div id="tab-donate" class="tab" style="display:none">
+        <div class="donate-wrap">
+          <section class="donate-hero">
+            <div class="donate-hero-top">
+              <div class="donate-hero-brand">
+                <span class="about-logo-lg" aria-hidden="true">
+                  <svg viewBox="0 0 32 32" width="38" height="38"><circle cx="24.5" cy="7.5" r="2.7" fill="#10b981"/><text x="5.2" y="21.8" fill="#fafafa" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14" font-weight="800" letter-spacing="-0.6">0x</text></svg>
+                </span>
+                <div>
+                  <div class="donate-hero-title-row">
+                    <h2 class="donate-hero-title">打赏支持 0xLedger</h2>
+                    <span class="donate-pill-badge"><i></i>任意金额 · 随心赞赏</span>
+                  </div>
+                  <div class="donate-hero-sub">青柠夜栈 · Dark Lime Stack · reidliao.dev/donate</div>
+                </div>
+              </div>
+            </div>
+            <p class="donate-hero-desc">如果 <b>0xLedger</b> 帮你省下了整理 IT 台账的时间，欢迎请作者 <b>0xDarkLime</b> 喝杯咖啡。金额完全随意，你的每一份支持都会用于工具的持续维护与功能迭代，以及个人博客 <b>青柠夜栈（reidliao.dev）</b> 的服务器与域名续费。</p>
+            <div class="donate-amount-box">
+              <div class="donate-amount-label">
+                <span>参考心意（以下仅为参考，扫码后可在支付宝 / 微信页面自由输入任意金额）</span>
+              </div>
+              <div class="donate-amount-pills" id="donateAmountPills" role="group" aria-label="参考打赏金额">
+                <button type="button" class="donate-amt-btn active" data-amt="any" onclick="selectDonateAmount('any', '')">任意金额</button>
+                <button type="button" class="donate-amt-btn" data-amt="5" onclick="selectDonateAmount('5', '冰美式')"><span class="amt-num">¥5</span><span>冰美式</span></button>
+                <button type="button" class="donate-amt-btn" data-amt="10" onclick="selectDonateAmount('10', '拿铁')"><span class="amt-num">¥10</span><span>拿铁</span></button>
+                <button type="button" class="donate-amt-btn" data-amt="20" onclick="selectDonateAmount('20', '手冲咖啡')"><span class="amt-num">¥20</span><span>手冲咖啡</span></button>
+                <button type="button" class="donate-amt-btn" data-amt="50" onclick="selectDonateAmount('50', '满血续杯')"><span class="amt-num">¥50</span><span>满血续杯</span></button>
+              </div>
+              <div class="donate-amt-hint" id="donateAmtHint">当前方式：<b>任意金额</b> — 使用手机扫码后输入你想打赏的金额即可，多谢支持！</div>
+            </div>
+          </section>
+
+          <section class="donate-grid" aria-label="支付宝与微信打赏二维码">
+            <article class="donate-card">
+              <div class="donate-card-head">
+                <div class="donate-plat-title">
+                  <span class="donate-plat-ico is-zfb" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 9h8M12 7v4M8.5 13.5c1.5 0 3.5.3 5.5 1.8M15 11.5c-.6 2.8-2.6 5-5.5 5-1.4 0-2.2-.7-2.2-1.7 0-1.1 1-1.8 2.7-1.8 1.5 0 3.5.7 6 2.2"/></svg>
+                  </span>
+                  <span>支付宝</span>
+                </div>
+                <span class="donate-rec-tag">推荐 · 任意金额</span>
+              </div>
+              <p class="donate-card-tip">打开手机支付宝「扫一扫」，输入任意金额即可完成打赏</p>
+              <div class="donate-qr-frame" onclick="openDonateQrZoom('zfb')" title="点击放大支付宝二维码" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDonateQrZoom('zfb');}">
+                <img id="donateQrZfbImg" alt="支付宝打赏二维码" decoding="async">
+              </div>
+              <div class="donate-card-actions">
+                <button type="button" onclick="openDonateQrZoom('zfb')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg><span>放大扫码</span></button>
+                <button type="button" onclick="downloadDonateQr('zfb')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>保存二维码</span></button>
+              </div>
+            </article>
+
+            <article class="donate-card">
+              <div class="donate-card-head">
+                <div class="donate-plat-title">
+                  <span class="donate-plat-ico is-wx" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4C5.4 4 2 6.8 2 10.3c0 2 1.1 3.8 2.8 5L4 18l3-1.5c.8.2 1.6.3 2.5.3.3 0 .6 0 .9-.1"/><path d="M15.5 9.5c-3.3 0-6 2.3-6 5.1s2.7 5.1 6 5.1c.7 0 1.4-.1 2.1-.3L20 20.5l-.6-2.2c1.3-.9 2.1-2.2 2.1-3.7 0-2.8-2.7-5.1-6-5.1z"/><circle cx="7.5" cy="9.5" r=".7" fill="currentColor"/><circle cx="11.5" cy="9.5" r=".7" fill="currentColor"/><circle cx="13.8" cy="14.2" r=".6" fill="currentColor"/><circle cx="17.2" cy="14.2" r=".6" fill="currentColor"/></svg>
+                  </span>
+                  <span>微信支付</span>
+                </div>
+                <span class="donate-rec-tag">推荐 · 任意金额</span>
+              </div>
+              <p class="donate-card-tip">打开手机微信「扫一扫」，输入任意金额即可完成赞赏</p>
+              <div class="donate-qr-frame" onclick="openDonateQrZoom('wx')" title="点击放大微信支付二维码" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDonateQrZoom('wx');}">
+                <img id="donateQrWxImg" alt="微信支付打赏二维码" decoding="async">
+              </div>
+              <div class="donate-card-actions">
+                <button type="button" onclick="openDonateQrZoom('wx')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg><span>放大扫码</span></button>
+                <button type="button" onclick="downloadDonateQr('wx')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>保存二维码</span></button>
+              </div>
+            </article>
+          </section>
+
+          <section class="donate-info-card">
+            <div>
+              <h3 class="donate-info-title">打赏说明</h3>
+              <ul class="donate-note-list">
+                <li><b>离线直扫可用：</b>支付宝与微信二维码均来自博客 <span style="font-family:var(--font-mono)">reidliao.dev/donate</span> 并已离线内嵌在单文件 HTML 中，断网或纯内网办公环境下也可直接扫码。</li>
+                <li><b>免费无任何限制：</b>0xLedger 所有模块与功能均免费本地使用，打赏纯属自愿支持，不影响任何功能体验。</li>
+                <li><b>欢迎留言冒泡：</b>扫码打赏时可备注昵称，或在博客留言墙告诉我，我会手动核实并记录在博客感谢名单中。</li>
+              </ul>
+            </div>
+            <div class="donate-link-box">
+              <div class="donate-link-row">
+                <span>在线捐赠页（含感谢名单与更多方式）</span>
+                <a href="https://reidliao.dev/donate" target="_blank" rel="noopener noreferrer">https://reidliao.dev/donate</a>
+              </div>
+              <div class="donate-link-row">
+                <span>青柠夜栈博客主页</span>
+                <a href="https://reidliao.dev" target="_blank" rel="noopener noreferrer">https://reidliao.dev</a>
+              </div>
+              <div class="donate-link-acts">
+                <button type="button" onclick="copyDonateUrl()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>复制捐赠页链接</span></button>
+                <button type="button" onclick="openAboutModal()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span>关于 0xLedger</span></button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 底部页脚 -->
+      <footer class="footer" id="appFooter">
+        <div class="footer-left">
+          <span class="footer-dot" aria-hidden="true"></span>
+          <span style="font-family:var(--font-mono);font-weight:600;color:var(--text)">0xLedger</span>
+          <span>v6.0.1</span>
+          <span class="footer-sep">·</span>
+          <span>纯本地离线运行</span>
+          <span class="footer-sep">·</span>
+          <button type="button" class="footer-link-btn" onclick="openUsageNoticeModal()" title="查看多人协作防冲突、备份与浏览器使用须知">使用须知</button>
+          <span class="footer-sep">·</span>
+          <button type="button" class="footer-link-btn" onclick="openAboutModal()" title="关于 0xLedger · 作者与版权信息">关于</button>
+          <span class="footer-sep">·</span>
+          <button type="button" class="footer-link-btn" onclick="navAction('donate')" title="打赏支持 0xLedger（任意金额 · 支付宝 / 微信）">打赏支持</button>
+        </div>
+        <div class="footer-right" id="footerMetaSlot"></div>
+      </footer>
+    </div>
+  </main>
+</div>

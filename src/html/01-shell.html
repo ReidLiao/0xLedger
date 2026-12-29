@@ -1,0 +1,252 @@
+<div class="app-shell">
+  <!-- 左侧深色手风琴导航栏（严格参考截图3企业工单后台风格，纯线条SVG图标，无花哨Emoji） -->
+  <aside class="sidebar no-print" id="appSidebar">
+    <div class="sidebar-brand" title="0xLedger · IT 资产台账">
+      <div class="brand-logo-wrap" onclick="openAboutModal()" title="关于 0xLedger">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="none"/><circle cx="24.5" cy="7.5" r="2.6" fill="#10b981"/><text x="5.5" y="21.5" fill="#fafafa" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13.5" font-weight="800" letter-spacing="-0.6">0x</text></svg>
+        </span>
+        <span class="brand-word-group">
+          <span class="brand-word-main" id="sidebarBrandText">0xLedger</span>
+          <span class="brand-word-sub">IT 资产台账</span>
+        </span>
+      </div>
+      <span class="sidebar-brand-mini" onclick="openAboutModal()" title="关于 0xLedger" aria-hidden="true">0x</span>
+    </div>
+    <div class="sidebar-scroll">
+      <div class="nav-sec-label">概览</div>
+      <div class="nav-single" id="navItemHome" data-nav="home" title="首页（数据概览）" onclick="navAction('home')">
+        <div class="nav-left">
+          <svg class="nav-ico" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+          <span>首页（数据概览）</span>
+        </div>
+      </div>
+
+      <div class="nav-sec-label">台账与运维</div>
+      <div class="nav-group open" id="navGroupAsset">
+        <div class="nav-group-header" title="终端资产管理" onclick="onNavGroupClick('navGroupAsset', 'asset-list')">
+          <div class="nav-left">
+            <svg class="nav-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg>
+            <span>终端资产管理</span>
+          </div>
+          <svg class="nav-arrow" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        <div class="nav-sub">
+          <div class="nav-sub-item active" data-nav="asset-list" onclick="navAction('asset-list')"><span>资产列表与查询</span><span class="nav-cnt" id="sideAssetCount">0</span></div>
+          <div class="nav-sub-item" data-nav="asset-add" onclick="navAction('asset-add')"><span>新增资产录入</span></div>
+          <div class="nav-sub-item" id="navItemAssetInv" data-nav="asset-inventory" onclick="navAction('asset-inventory')"><span>资产盘点表</span><span class="nav-cnt" id="sideInvBadge" style="display:none">0%</span></div>
+        </div>
+      </div>
+
+      <div class="nav-group open" id="navGroupRack">
+        <div class="nav-group-header" title="机房与机柜管理" onclick="onNavGroupClick('navGroupRack', 'rack-list')">
+          <div class="nav-left">
+            <svg class="nav-ico" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16M8 6h.01M8 12h.01M8 18h.01"/></svg>
+            <span>机房与机柜管理</span>
+          </div>
+          <svg class="nav-arrow" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        <div class="nav-sub">
+          <div class="nav-sub-item" data-nav="rack-list" onclick="navAction('rack-list')"><span>机柜视图与设备</span><span class="nav-cnt" id="sideRackCount">0</span></div>
+          <div class="nav-sub-item" data-nav="rack-add" onclick="navAction('rack-add')"><span>上架机房设备</span></div>
+          <div class="nav-sub-item" data-nav="rack-cabs" onclick="navAction('rack-cabs')"><span>机柜管理 (新增/U数)</span></div>
+        </div>
+      </div>
+
+      <div class="nav-group open" id="navGroupDrive">
+        <div class="nav-group-header" title="公共盘权限管理" onclick="onNavGroupClick('navGroupDrive', 'drive-list')">
+          <div class="nav-left">
+            <svg class="nav-ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+            <span>公共盘权限管理</span>
+          </div>
+          <svg class="nav-arrow" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        <div class="nav-sub">
+          <div class="nav-sub-item" data-nav="drive-list" onclick="navAction('drive-list')"><span>公共盘权限列表</span><span class="nav-cnt" id="sideDriveCount">0</span></div>
+          <div class="nav-sub-item" data-nav="drive-add-disk" onclick="navAction('drive-add-disk')"><span>新增公共盘</span></div>
+          <div class="nav-sub-item" data-nav="drive-add-user" onclick="navAction('drive-add-user')"><span>新增授权人员</span></div>
+          <div class="nav-sub-item" data-nav="drive-audit" onclick="navAction('drive-audit')"><span>账号对账与离职移除</span></div>
+          <div class="nav-sub-item" data-nav="drive-smb" onclick="navAction('drive-smb')"><span>SMB 权限脚本</span></div>
+        </div>
+      </div>
+
+      <div class="nav-single feat-lease-only" id="navGroupLease" data-nav="lease-list" title="设备租赁与按配置时长计费对账" onclick="navAction('lease-list')">
+        <div class="nav-left">
+          <svg class="nav-ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>
+          <span>租赁与费用对账</span>
+        </div>
+        <span class="nav-cnt" id="sideLeaseCount">0</span>
+      </div>
+
+      <div class="nav-single feat-finance-only" id="navGroupFinance" data-nav="finance-list" title="自有资产采购原值与直线折旧净值汇总" onclick="navAction('finance-list')" style="display:none">
+        <div class="nav-left">
+          <svg class="nav-ico" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>资产净值与折旧</span>
+        </div>
+        <span class="nav-cnt" id="sideFinanceCount">0</span>
+      </div>
+
+      <div class="nav-single" id="navGroupOps" data-nav="ops-list" title="软件授权 / 域名证书 / IT 耗材" onclick="navAction('ops-list')" style="display:none">
+        <div class="nav-left">
+          <svg class="nav-ico" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <span>软件证书与耗材</span>
+        </div>
+        <span class="nav-cnt" id="sideOpsCount">0</span>
+      </div>
+
+      <div class="nav-single" id="navGroupIpam" data-nav="ipam-list" title="轻量 IP / VLAN 地址池与网段矩阵（IPAM）" onclick="navAction('ipam-list')" style="display:none">
+        <div class="nav-left">
+          <svg class="nav-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>IP 与网段地址池</span>
+        </div>
+        <span class="nav-cnt" id="sideIpamCount">0</span>
+      </div>
+
+      <div class="nav-sec-label">系统</div>
+      <div class="nav-single" data-nav="manage" title="数据备份与导入" onclick="navAction('manage')">
+        <div class="nav-left">
+          <svg class="nav-ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span>数据备份与导入</span>
+        </div>
+      </div>
+
+      <div class="nav-single" data-nav="settings" title="系统设置" onclick="navAction('settings')">
+        <div class="nav-left">
+          <svg class="nav-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.41 1.09H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>系统设置</span>
+        </div>
+      </div>
+
+      <div class="nav-single" data-nav="donate" title="打赏支持（任意金额 · 支付宝 / 微信）" onclick="navAction('donate')">
+        <div class="nav-left">
+          <svg class="nav-ico" viewBox="0 0 24 24"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+          <span>打赏支持</span>
+        </div>
+      </div>
+    </div>
+    <div class="sidebar-foot" onclick="openAboutModal()" title="点击查看 0xLedger 关于信息">青柠夜栈 · Dark Lime Stack</div>
+  </aside>
+
+  <!-- 右侧主工作区 -->
+  <main class="main-area">
+    <!-- 顶部 56px shadcn 极简状态栏（SidebarTrigger + 标题 + 快捷搜索 + 文件夹挂载 + 主题切换） -->
+    <header class="top-header no-print">
+      <div class="top-header-left">
+        <button type="button" class="icon-trigger-btn" id="sidebarToggleBtn" onclick="toggleSidebar()" title="收起或展开左侧导航栏" aria-label="切换左侧导航栏展开状态">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+        </button>
+        <span class="top-header-sep" aria-hidden="true"></span>
+        <h1 id="pageMainTitle" style="font-family:var(--font-mono);letter-spacing:-.4px">0xLedger</h1>
+        <span class="ver-badge" id="pageVerBadge">v6.0.1</span>
+        <p class="sub" id="pageSub">IT 资产台账 · Local IT Asset Ledger</p>
+      </div>
+      <div class="top-header-right">
+        <button type="button" class="cmd-search-btn" onclick="openCommandPalette()" title="打开全局跨表速查与命令面板（Ctrl+K / ⌘K；当前页筛选请按 /）">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <span>全局速查…</span>
+          <kbd>⌘K</kbd>
+        </button>
+        <div class="drop-wrap" id="dropWorkspaceSwitch">
+          <button type="button" class="btn-clear-filter top-mount-btn" id="workspaceSwitchBtn" onclick="toggleWorkspaceSwitchMenu(event)" title="一键挂载文件夹或在多个公司/分部账套目录间快速切换">
+            <span id="workspaceSwitchLabel">一键加载文件夹</span>
+            <span style="opacity:.65;margin-left:2px">▾</span>
+          </button>
+          <div class="drop-menu ws-switch-menu" id="workspaceSwitchMenu" onclick="event.stopPropagation()">
+            <div class="ws-menu-head">
+              <b>工作区 / 多公司账套</b>
+              <span>草稿与盘点按目录自动隔离</span>
+            </div>
+            <div id="workspaceRecentList" class="ws-recent-list"></div>
+            <div class="ws-menu-actions">
+              <button type="button" class="primary" style="width:100%;height:32px;font-size:12.5px" onclick="document.getElementById('dropWorkspaceSwitch').classList.remove('open');mountWorkspaceDir()">＋ 挂载新的本地文件夹…</button>
+              <button type="button" class="secondary" style="width:100%;height:30px;font-size:12px" onclick="document.getElementById('dropWorkspaceSwitch').classList.remove('open');openHistorySnapshotModal()">查看当前目录历史快照（时光机）</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn-clear-filter top-mount-btn" id="restoreWorkspaceBtn" style="display:none" onclick="restoreWorkspaceDir(true)" title="一键恢复上次授权的工作台文件夹">恢复上次文件夹</button>
+        <div class="drop-wrap" id="dropHeaderStatus">
+          <button type="button" class="header-status-trigger" id="headerStatusTrigger" onclick="toggleDropMenu('dropHeaderStatus', event)" title="查看各模块本地 CSV 加载状态">
+            <span class="status-dot"></span>
+            <span id="headerStatusSummaryText">台账状态</span>
+            <span style="opacity:.6">▾</span>
+          </button>
+          <div class="drop-menu header-status-menu" onclick="event.stopPropagation()">
+            <div class="status-pill" id="assetStatusPill" onclick="navAction('asset-list');document.getElementById('dropHeaderStatus').classList.remove('open')" title="点击进入终端资产列表"><span class="status-dot"></span><span id="assetStatusText">终端资产：未加载</span></div>
+            <div class="status-pill ok" id="rackStatusPill" onclick="navAction('rack-list');document.getElementById('dropHeaderStatus').classList.remove('open')" title="点击进入机房与机柜管理"><span class="status-dot"></span><span id="rackStatusText">机房设备：已就绪</span></div>
+            <div class="status-pill" id="driveStatusPill" onclick="navAction('drive-list');document.getElementById('dropHeaderStatus').classList.remove('open')" title="点击进入公共盘权限列表"><span class="status-dot"></span><span id="driveStatusText">公共盘：未加载</span></div>
+            <div class="status-pill" id="opsStatusPill" style="display:none" onclick="navAction('ops-list');document.getElementById('dropHeaderStatus').classList.remove('open')" title="点击进入软件授权 / 域名证书 / 耗材管理"><span class="status-dot"></span><span id="opsStatusText">软件耗材：未加载</span></div>
+            <div class="status-pill" id="ipamStatusPill" style="display:none" onclick="navAction('ipam-list');document.getElementById('dropHeaderStatus').classList.remove('open')" title="点击进入 IP 与网段地址池（IPAM）"><span class="status-dot"></span><span id="ipamStatusText">IP 地址池：未加载</span></div>
+          </div>
+        </div>
+        <button type="button" class="collab-pill-btn" id="collabHeaderBtn" onclick="openCollabCenterModal()" title="查看多人协作状态、本机操作人署名与公共盘编辑锁（无需登录密码）">
+          <span class="collab-dot" id="collabHeaderDot"></span>
+          <span class="collab-name-tag" id="collabHeaderText">协作 · 未署名</span>
+        </button>
+        <button type="button" class="icon-trigger-btn" id="themeToggleBtn" onclick="toggleTheme()" title="切换浅色 / 暗黑主题" aria-label="切换浅色或暗黑主题">
+          <svg id="themeIconSun" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace-body">
+      <div class="draft-bar no-print" id="draftRecoveryBar"><span id="draftRecoveryText"></span><div><button onclick="restoreSavedDrafts()">恢复未保存草稿</button><button class="secondary" onclick="discardSavedDrafts()">忽略并清除草稿</button></div></div>
+      <div class="collab-lock-bar no-print" id="collabLockBar" role="status">
+        <div class="collab-lock-main">
+          <span class="collab-lock-dot" aria-hidden="true"></span>
+          <span id="collabLockBarText"></span>
+        </div>
+        <div class="collab-lock-actions" id="collabLockBarActions"></div>
+      </div>
+      <div class="ext-conflict-bar no-print" id="extConflictBar" role="alert">
+        <div class="ext-conflict-main">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span id="extConflictText"></span>
+        </div>
+        <div class="ext-conflict-actions">
+          <button type="button" class="primary" id="extConflictMergeBtn" style="display:none" onclick="smartMergeExternallyChangedFiles()">智能合并并保存</button>
+          <button type="button" class="primary" id="extConflictReloadBtn" onclick="reloadExternallyChangedFiles()">重新加载最新数据</button>
+          <button type="button" class="secondary" onclick="dismissExternalConflictBanner()">暂不处理</button>
+        </div>
+      </div>
+      <div class="demo-sandbox-bar no-print" id="demoSandboxBar">
+        <div><b>SANDBOX</b> · 当前处于<b>纯内存体验演示模式</b>（已加载终端电脑、租用设备、机房机柜与公共盘演示数据，绝不改动你本地任何文件）</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" onclick="mountWorkspaceDir()">加载我的本地文件夹</button>
+          <button type="button" onclick="exitDemoSandbox()">清空并退出演示</button>
+        </div>
+      </div>
+      <div class="file-status no-print" id="fileStatus">
+        <div class="fs-left">
+          <span class="fs-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
+          <div class="fs-text-wrap">
+            <div class="fs-title" id="fileStatusTitle">尚未挂载本地台账目录</div>
+            <div class="fs-sub" id="fileStatusSub">选中存放 CSV 的文件夹即可一键载入并原地读写（纯本地离线，不上传任何数据）</div>
+          </div>
+        </div>
+        <div class="fs-actions" id="fileStatusActions">
+          <button type="button" class="fs-btn-primary" onclick="mountWorkspaceDir()">一键加载文件夹</button>
+          <button type="button" class="fs-btn-sec" onclick="loadFullDemoSandbox()" title="纯内存一键体验全套终端、机房、租赁计费与公共盘功能">体验演示沙箱</button>
+          <button type="button" class="fs-btn-sec" onclick="openDataFile()">仅打开单个 CSV</button>
+          <button type="button" class="fs-btn-sec" onclick="navAction('manage')">下载空白模板</button>
+          <button type="button" class="fs-btn-close" onclick="dismissFileStatusBar()" title="暂时收起引导" aria-label="暂时收起引导">×</button>
+        </div>
+      </div>
+      <div class="unsaved-bar no-print" id="unsavedBar">提示：资产台账有未保存的改动，点「保存到 Excel 数据」才真正写回 CSV，关掉网页就丢了。<button onclick="saveToCsvFile()">立即保存到 Excel 数据</button><button class="secondary" onclick="clearDirty()">已手动覆盖，清除提醒</button></div>
+
+      <div class="nav-row no-print">
+        <div class="tabs" id="tabs">
+          <button data-tab="tab-home">首页</button>
+          <button data-tab="tab-list" class="active">终端资产 <span id="tabAssetCount">0</span></button>
+          <button data-tab="tab-rack">机房机柜 <span id="tabRackCount">0</span></button>
+          <button data-tab="tab-drive">公共盘 <span id="tabDriveCount">0</span></button>
+          <button data-tab="tab-lease" class="feat-lease-only">租赁对账 <span id="tabLeaseCount">0</span></button>
+          <button data-tab="tab-finance" class="feat-finance-only" style="display:none">资产折旧 <span id="tabFinanceCount">0</span></button>
+          <button data-tab="tab-ops" style="display:none">软件与耗材 <span id="tabOpsCount">0</span></button>
+          <button data-tab="tab-ipam" style="display:none">IP 地址池 <span id="tabIpamCount">0</span></button>
+          <button data-tab="tab-manage">数据备份</button>
+          <button data-tab="tab-settings">系统设置</button>
+          <button data-tab="tab-donate">打赏支持</button>
+        </div>
+      </div>
+

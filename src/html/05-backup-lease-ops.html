@@ -1,0 +1,380 @@
+      <!-- ==================== 4. 数据备份与导入管理 ==================== -->
+      <div id="tab-manage" class="tab" style="display:none">
+        <div class="panel">
+          <h2>数据文件与全量备份管理</h2>
+          <p class="note">集中管理终端资产、机房机柜、公共盘及可选模块的整套 ZIP 归档、JSON 备份导出与 CSV 批量追加导入。</p>
+          <div class="zip-backup-hero no-print">
+            <div>
+              <h3>一键打包整套工作台备份（.zip）</h3>
+              <p>纯本地零依赖打包：自动汇集全部已加载台账 CSV、系统配置 JSON、操作审计日志与已挂载的 <code>附件/</code> 照片，月底留档或换机迁移一步到位。</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="primary" onclick="exportFullWorkspaceZip()">一键打包整套备份 ZIP</button>
+              <button type="button" class="soft-primary" onclick="openEncryptedBackupModal('export')" title="使用 Web Crypto AES-256-GCM 设密码离线加密全部台账与配置，安全合规归档">🔒 导出加密归档 (.enc)</button>
+              <button type="button" class="secondary" onclick="openEncryptedBackupModal('import')" title="输入口令离线解密并恢复 .0xledger.enc 加密备份">🔓 解密恢复</button>
+              <button type="button" class="soft-primary" onclick="exportMonthlySummaryExcel()">导出月度综合报表 Excel（多 Sheet）</button>
+              <button type="button" class="secondary" onclick="openHistorySnapshotModal()">历史快照（时光机）</button>
+              <button type="button" class="secondary feat-auditlog-only" onclick="openAuditLogModal()">查看全局操作审计日志</button>
+            </div>
+          </div>
+          <div class="settings-grid" style="margin-top:12px">
+            <div class="dict-box" id="manageAssetCard">
+              <h3>终端资产台账</h3>
+              <div class="toolbar">
+                <button class="secondary" onclick="openDataFile()">打开资产 CSV</button>
+                <button class="soft-primary" onclick="openExcelPasteImportModal()">从 Excel 粘贴导入（列映射）</button>
+                <button class="secondary" onclick="loadFullDemoSandbox()">体验演示沙箱</button>
+                <button onclick="exportBackup()">导出资产备份 JSON</button>
+                <button class="secondary" onclick="document.getElementById('importCsv').click()">导入 CSV（追加）</button>
+                <button class="secondary" onclick="document.getElementById('importJson').click()">导入备份 JSON（覆盖）</button>
+                <button class="secondary" onclick="reselectAttachDir()">重新选择附件文件夹</button>
+              </div>
+            </div>
+            <div class="dict-box" id="manageOtherCard">
+              <h3 id="manageOtherTitle">机房机柜与公共盘台账</h3>
+              <div class="toolbar">
+                <span id="manageRackBtns" style="display:inline-flex;gap:8px;flex-wrap:wrap">
+                  <button class="secondary" onclick="openRackFile()">打开机房 CSV</button>
+                  <button onclick="exportRackBackup()">导出机房备份 JSON</button>
+                </span>
+                <span id="manageDriveBtns" style="display:inline-flex;gap:8px;flex-wrap:wrap">
+                  <button class="secondary" onclick="openDriveFile()">打开公共盘 CSV</button>
+                  <button onclick="exportDriveBackup()">导出公共盘备份 JSON</button>
+                </span>
+                <span id="manageOpsBtns" style="display:none;gap:8px;flex-wrap:wrap">
+                  <button class="secondary" onclick="openOpsFile()">打开软件证书/耗材 CSV</button>
+                  <button onclick="exportOpsBackup()">导出软件耗材备份 JSON</button>
+                </span>
+                <span id="manageIpamBtns" style="display:none;gap:8px;flex-wrap:wrap">
+                  <button class="secondary" onclick="openIpamFile()">打开 IP 地址池 CSV</button>
+                  <button onclick="exportIpamExcel()">导出 IPAM Excel</button>
+                </span>
+              </div>
+            </div>
+            <div class="dict-box" style="grid-column:1/-1">
+              <h3>下载空白标准 CSV 模板（首次投入正式使用推荐）</h3>
+              <p class="note" style="margin-top:0">下载带标准表头的空白 UTF-8 CSV 模板，用 Excel 粘贴整理自己公司的台账数据后保存，再点右上角「一键加载工作台文件夹」即可开始使用。</p>
+              <div class="toolbar">
+                <button class="soft-primary" id="btnTplAsset" onclick="downloadCsvTemplate('asset')">下载：资产-空白模板.csv</button>
+                <button class="soft-primary" id="btnTplRack" onclick="downloadCsvTemplate('rack')">下载：机房设备-空白模板.csv</button>
+                <button class="soft-primary" id="btnTplDrive" onclick="downloadCsvTemplate('drive')">下载：公共盘-空白模板.csv</button>
+                <button class="soft-primary" id="btnTplOps" style="display:none" onclick="downloadCsvTemplate('ops')">下载：软件证书耗材-空白模板.csv</button>
+                <button class="soft-primary" id="btnTplIpam" style="display:none" onclick="downloadCsvTemplate('ipam')">下载：IP地址池-空白模板.csv</button>
+              </div>
+            </div>
+          </div>
+          <input type="file" id="importCsv" accept=".csv" style="display:none">
+          <input type="file" id="importJson" accept=".json" style="display:none">
+          <input type="file" id="openCsv" accept=".csv" style="display:none">
+          <div class="msg" id="manageMsg"></div>
+        </div>
+      </div>
+
+      <!-- ==================== 4.4 设备租赁与按配置时长计费对账 ==================== -->
+      <div id="tab-lease" class="tab" style="display:none">
+        <div class="panel no-print">
+          <div class="action-bar">
+            <div class="action-group-left">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <label style="font-size:12.5px;color:var(--text-sub);margin:0">结算月份</label>
+                <input id="leaseSettleMonth" type="month" style="width:152px" onchange="renderLeasePage()">
+                <button type="button" class="secondary" onclick="setLeaseMonthCurrent()">本月</button>
+              </div>
+              <button type="button" class="soft-primary" onclick="navAction('settings');switchSettingsTab('lease')">配置性能档位与单价</button>
+              <button type="button" class="secondary" onclick="injectDemoLeasedSample()" title="给当前台账中的 2 台演示设备标注示例租赁配置以便体验对账">载入租赁演示示例</button>
+            </div>
+            <div class="action-group-right">
+              <button type="button" class="primary" onclick="exportLeaseExcel()">导出月度对账单 Excel（.xlsx）</button>
+            </div>
+          </div>
+
+          <div class="filters" style="grid-template-columns:repeat(6,1fr);margin-top:8px">
+            <div><label><span>设备来源</span></label><select id="fLeaseSrc" onchange="renderLeasePage()"><option value="">全部来源（终端+机房）</option><option value="asset">终端电脑资产</option><option value="rack">机房服务器/设备</option></select></div>
+            <div><label><span>所属机构</span></label><select id="fLeaseInst" onchange="renderLeasePage()"><option value="">全部机构</option></select></div>
+            <div><label><span>租赁商 / 来源</span></label><select id="fLeaseVendor" onchange="renderLeasePage()"><option value="">全部租赁商</option></select></div>
+            <div><label><span>在租状态</span></label><select id="fLeaseState" onchange="renderLeasePage()"><option value="">全部租用设备</option><option value="active">在租中</option><option value="expiring">即将到期</option><option value="expired">已逾期未退</option><option value="returned">已退租</option></select></div>
+            <div><label><span>关键字（名称/SN/配置/使用人）</span></label><input id="fLeaseKw" placeholder="搜索型号、SN、配置档位、使用人…" oninput="renderLeasePage()"></div>
+            <div><label>&nbsp;</label><button type="button" class="btn-clear-filter" style="width:100%" onclick="clearLeaseFilters()">清空筛选</button></div>
+          </div>
+          <div class="msg" id="leaseMsg"></div>
+        </div>
+
+        <div class="lease-kpi-grid" id="leaseKpiGrid">
+          <div class="lease-kpi-card">
+            <div class="lease-kpi-label"><span>当前在租设备</span><span class="cf-pill" id="leaseKpiRuleTag">月租÷30×天</span></div>
+            <div class="lease-kpi-val" id="leaseKpiActive">0 台</div>
+            <div class="lease-kpi-sub" id="leaseKpiActiveSub">终端 0 台 · 机房 0 台</div>
+          </div>
+          <div class="lease-kpi-card">
+            <div class="lease-kpi-label"><span id="leaseKpiMonthLabel">当月应付租金</span></div>
+            <div class="lease-kpi-val" id="leaseKpiMonthFee">¥0.00</div>
+            <div class="lease-kpi-sub" id="leaseKpiMonthSub">按所选结算月份有效在租天数核算</div>
+          </div>
+          <div class="lease-kpi-card">
+            <div class="lease-kpi-label"><span>租期到期预警</span></div>
+            <div class="lease-kpi-val" id="leaseKpiWarn">0 台</div>
+            <div class="lease-kpi-sub" id="leaseKpiWarnSub">逾期未退 0 台 · 临期 0 台</div>
+          </div>
+          <div class="lease-kpi-card">
+            <div class="lease-kpi-label"><span>累计已产生租金</span></div>
+            <div class="lease-kpi-val" id="leaseKpiTotalFee">¥0.00</div>
+            <div class="lease-kpi-sub" id="leaseKpiTotalSub">含在租及已退租设备（截至今日）</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+            <h2 style="margin:0;border:none;padding:0">一、多维度费用汇总（结算月与累计）</h2>
+            <div class="lease-dim-tabs" id="leaseDimTabs">
+              <button type="button" class="active" data-dim="inst" onclick="switchLeaseSummaryDim('inst')">按所属机构</button>
+              <button type="button" data-dim="vendor" onclick="switchLeaseSummaryDim('vendor')">按租赁商</button>
+              <button type="button" data-dim="tier" onclick="switchLeaseSummaryDim('tier')">按配置档位</button>
+              <button type="button" data-dim="src" onclick="switchLeaseSummaryDim('src')">按设备来源</button>
+            </div>
+          </div>
+          <div class="overflow">
+            <table>
+              <thead>
+                <tr>
+                  <th id="leaseDimColHead">所属机构</th>
+                  <th>在租台数</th>
+                  <th>已退租台数</th>
+                  <th id="leaseDimMonthHead">结算月应付（元）</th>
+                  <th>累计已产生（元）</th>
+                  <th>占比</th>
+                </tr>
+              </thead>
+              <tbody id="leaseSummaryTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+            <h2 style="margin:0;border:none;padding:0">二、租用设备计费明细（终端电脑 + 机房服务器）</h2>
+            <span class="note" id="leaseDetailMeta" style="margin:0"></span>
+          </div>
+          <div class="overflow">
+            <table>
+              <thead>
+                <tr>
+                  <th>来源</th>
+                  <th>设备名称 / 型号与配置</th>
+                  <th>SN号</th>
+                  <th>机构 / 使用人</th>
+                  <th>租赁商与配置档位</th>
+                  <th>单价 / 周期</th>
+                  <th>起租 / 到期 / 退租</th>
+                  <th>结算月天数与应付</th>
+                  <th>累计时长与总费用</th>
+                  <th class="no-print">操作</th>
+                </tr>
+              </thead>
+              <tbody id="leaseDetailTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 4.45 自有资产轻财务与简易直线折旧统计（按需开关） ==================== -->
+      <div id="tab-finance" class="tab" style="display:none">
+        <div class="panel no-print">
+          <div class="action-bar">
+            <div class="action-group-left">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <label style="font-size:12.5px;color:var(--text-sub);margin:0">核算基准日</label>
+                <input id="finAsOfDate" type="date" style="width:152px" onchange="renderFinancePage()">
+                <button type="button" class="secondary" onclick="setFinanceDateToday()">今日</button>
+              </div>
+              <button type="button" class="soft-primary" onclick="navAction('settings');switchSettingsTab('behavior')">默认折旧年限/残值设置</button>
+            </div>
+            <div class="action-group-right">
+              <button type="button" class="secondary" onclick="openScrapDisposalModal('done')" title="筛选已提足折旧或超期自有设备，批量报废并打印 A4 报废审批单">批量报废 / A4 审批单</button>
+              <button type="button" class="primary" onclick="exportFinanceExcel()">导出财务折旧对账 Excel (.xlsx)</button>
+            </div>
+          </div>
+          <div class="lease-kpi-grid" id="finKpiGrid"></div>
+          <div class="filters" style="grid-template-columns:repeat(4,1fr);margin-top:12px">
+            <div><label>所属机构</label><select id="finFInst" onchange="renderFinancePage()"><option value="">全部机构</option></select></div>
+            <div><label>资产类别</label><select id="finFCat" onchange="renderFinancePage()"><option value="">全部类别</option></select></div>
+            <div><label>折旧状态</label>
+              <select id="finFState" onchange="renderFinancePage()">
+                <option value="">全部自有设备</option>
+                <option value="active">折旧中</option>
+                <option value="done">已提足折旧（剩残值）</option>
+                <option value="nocost">未填采购原值</option>
+              </select>
+            </div>
+            <div><label>关键字（财务编号 / SN / 供应商 / 使用人）</label><input id="finFKw" placeholder="搜索…" oninput="renderFinancePage()"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3 style="margin:0 0 10px;font-size:14.5px">一、按机构财务价值与折旧汇总</h3>
+          <div class="overflow">
+            <table>
+              <thead><tr><th>所属机构</th><th style="width:90px">自有台数</th><th style="width:96px">已填原值</th><th style="width:130px;text-align:right">采购原值合计(元)</th><th style="width:130px;text-align:right">累计折旧(元)</th><th style="width:130px;text-align:right">当前账面净值(元)</th><th style="width:90px">残值占比</th></tr></thead>
+              <tbody id="finSummaryTbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <h3 style="margin:0 0 10px;font-size:14.5px">二、自有资产直线折旧明细（年限平均法：月折旧 = 原值 × (1 - 残值率) ÷ 总月数）</h3>
+          <div class="overflow">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:110px">财务编号</th>
+                  <th style="width:88px">类别</th>
+                  <th>品牌型号 / SN</th>
+                  <th style="width:105px">所属机构 / 使用人</th>
+                  <th style="width:96px">入账日期</th>
+                  <th style="width:100px">供应商</th>
+                  <th style="width:105px;text-align:right">采购原值</th>
+                  <th style="width:86px">已折 / 总月</th>
+                  <th style="width:105px;text-align:right">累计折旧</th>
+                  <th style="width:105px;text-align:right">当前净值</th>
+                  <th style="width:88px">状态</th>
+                  <th style="width:70px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="finDetailTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 4.5 软件授权 / 域名证书 / IT 耗材（轻量可选模块，可在系统设置随时开关） ==================== -->
+      <div id="tab-ops" class="tab" style="display:none">
+        <div class="panel no-print">
+          <div class="action-bar">
+            <div class="action-group-left">
+              <button class="secondary" onclick="openOpsFile()">打开台账 CSV</button>
+              <button onclick="saveOpsToCsv()">保存到 CSV 文件</button>
+              <button class="soft-primary" onclick="openOpsEditModal(0)">＋ 新增条目</button>
+              <button class="secondary" id="btnUndoOps" onclick="performOpsUndo()" disabled title="撤销上一步修改（Ctrl+Z）">撤销</button>
+            </div>
+            <div class="action-group-right">
+              <button class="secondary" onclick="exportOpsExcel()">导出 Excel（.xlsx）</button>
+              <button class="secondary" onclick="downloadCsvTemplate('ops')">下载空白模板</button>
+            </div>
+          </div>
+          <div class="ops-kpi-row" id="opsKpiRow">
+            <div class="ops-kpi-card"><span class="ops-kpi-label">台账总条目</span><span class="ops-kpi-val" id="opsKpiTotal">0</span></div>
+            <div class="ops-kpi-card"><span class="ops-kpi-label">已过期 / 临期预警</span><span class="ops-kpi-val warn" id="opsKpiExp">0</span></div>
+            <div class="ops-kpi-card"><span class="ops-kpi-label">低库存耗材预警</span><span class="ops-kpi-val err" id="opsKpiLow">0</span></div>
+            <div class="ops-kpi-card"><span class="ops-kpi-label">状态正常</span><span class="ops-kpi-val" id="opsKpiOk">0</span></div>
+          </div>
+          <div class="filters" style="grid-template-columns:2fr 1fr 1fr auto">
+            <div><label>快速检索（名称 / 供应商 / 负责人 / 备注）</label><input id="fOpsKw" placeholder="输入关键字筛选，如：SSL / Office / 硒鼓…" oninput="renderOpsList()"></div>
+            <div><label>分类筛选</label><select id="fOpsCat" onchange="renderOpsList()"><option value="">全部分类</option><option value="软件授权">软件授权</option><option value="域名证书">域名证书</option><option value="IT耗材">IT耗材</option></select></div>
+            <div><label>状态筛选</label><select id="fOpsAlert" onchange="renderOpsList()"><option value="">全部条目</option><option value="alert">仅看异常 / 临期 / 低库存</option><option value="ok">仅看正常</option></select></div>
+            <div><label>&nbsp;</label><button class="btn-clear-filter" onclick="clearOpsFilters()">清空条件</button></div>
+          </div>
+          <div class="unsaved-bar" id="opsUnsavedBar">提示：软件证书/耗材台账有未保存改动，点「保存到 CSV 文件」写回磁盘。<button onclick="saveOpsToCsv()">立即保存到 CSV</button></div>
+          <div class="msg" id="opsMsg"></div>
+          <input type="file" id="openOpsCsv" accept=".csv" style="display:none">
+        </div>
+        <div class="panel">
+          <div class="overflow">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:52px">序号</th>
+                  <th>分类</th>
+                  <th>名称 / 项目</th>
+                  <th>供应商 / 来源</th>
+                  <th>到期日</th>
+                  <th>数量 / 余量</th>
+                  <th>负责人</th>
+                  <th>关联系统 / 备注</th>
+                  <th>状态</th>
+                  <th class="no-print">操作</th>
+                </tr>
+              </thead>
+              <tbody id="opsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 4.6 轻量 IP / VLAN 地址池（IPAM，可选模块，默认关闭） ==================== -->
+      <div id="tab-ipam" class="tab" style="display:none">
+        <div class="panel no-print">
+          <div class="action-bar">
+            <div class="action-group-left">
+              <button type="button" class="primary" onclick="openIpamEditModal(null)">＋ 分配 IP 地址</button>
+              <button type="button" onclick="saveIpamToCsv()">保存 IPAM CSV</button>
+              <button type="button" class="soft-primary" onclick="openIpamFile()">打开 IPAM CSV</button>
+              <button type="button" class="secondary" onclick="exportIpamExcel()">导出 Excel</button>
+              <button type="button" class="secondary" onclick="loadIpamDemoData(false)">载入示例网段</button>
+            </div>
+            <div class="action-group-right">
+              <select id="ipamSubnetSel" style="height:32px;min-width:170px;padding:0 10px;border:1px solid var(--input-border);border-radius:6px;background:var(--card);color:var(--text);font-family:var(--font-mono);font-size:12.5px" onchange="renderIpamPage()"></select>
+              <button type="button" class="secondary" onclick="promptAddIpamSubnet()">＋ 新建 /24 网段</button>
+            </div>
+          </div>
+          <div class="ops-kpi-row" id="ipamKpiRow"></div>
+          <div class="filters" style="grid-template-columns:1fr 1fr 1.6fr auto">
+            <div><label>状态筛选</label>
+              <select id="ipamFStatus" onchange="renderIpamPage()">
+                <option value="">全部状态</option>
+                <option value="已用">已用</option>
+                <option value="预留">预留 / DHCP</option>
+                <option value="网关">网关 / 核心</option>
+                <option value="冲突">⚠ IP 冲突</option>
+              </select>
+            </div>
+            <div><label>VLAN 筛选</label><select id="ipamFVlan" onchange="renderIpamPage()"><option value="">全部 VLAN</option></select></div>
+            <div><label>关键字（IP / 设备名 / MAC / SN / 负责人 / 备注）</label><input id="ipamFKw" placeholder="搜索 IP、主机名、MAC、SN…" oninput="renderIpamPage()"></div>
+            <div><label>&nbsp;</label><button type="button" class="btn-clear-filter" onclick="clearIpamFilters()">清空筛选</button></div>
+          </div>
+          <div class="unsaved-bar" id="ipamUnsavedBar">提示：IP 地址池有未保存改动，点「保存 IPAM CSV」写回磁盘。<button onclick="saveIpamToCsv()">立即保存到 CSV</button></div>
+          <div class="msg" id="ipamMsg"></div>
+          <input type="file" id="openIpamCsv" accept=".csv" style="display:none">
+        </div>
+
+        <!-- 256 格 /24 网段可视化矩阵 -->
+        <div class="panel no-print">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+            <h3 style="margin:0;font-size:14.5px;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span>/24 网段占用矩阵（点击空闲格直接分配 · 点击已用格编辑）</span>
+              <span class="ver-badge" id="ipamGridSubnetBadge" style="font-family:var(--font-mono)">—</span>
+            </h3>
+            <div class="ipam-legend">
+              <span><i class="ip-c-free"></i>空闲</span>
+              <span><i class="ip-c-used"></i>已用</span>
+              <span><i class="ip-c-res"></i>预留/DHCP</span>
+              <span><i class="ip-c-gw"></i>网关/核心</span>
+              <span><i class="ip-c-dup"></i>冲突</span>
+            </div>
+          </div>
+          <div class="ipam-grid" id="ipamGridBox"></div>
+        </div>
+
+        <!-- IP 地址分配明细表 -->
+        <div class="panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+            <h3 style="margin:0;font-size:14.5px">IP 地址分配明细</h3>
+            <span id="ipamTableMeta" style="font-size:12px;color:var(--text-muted)"></span>
+          </div>
+          <div class="overflow">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:126px">IP 地址</th>
+                  <th style="width:76px">VLAN</th>
+                  <th style="width:82px">状态</th>
+                  <th>设备名称 / 类型</th>
+                  <th style="width:142px">MAC 地址</th>
+                  <th style="width:130px">关联 SN</th>
+                  <th style="width:110px">所属机构 / 负责人</th>
+                  <th>备注</th>
+                  <th style="width:116px" class="no-print">操作</th>
+                </tr>
+              </thead>
+              <tbody id="ipamTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+

@@ -1,0 +1,157 @@
+      <!-- ==================== 0. 首页（数据概览，纯设备数量统计 + SVG 交互可视化） ==================== -->
+      <div id="tab-home" class="tab" style="display:none">
+        <div class="home-report-bar no-print">
+          <button type="button" class="secondary" style="height:30px;padding:0 12px;font-size:12px" onclick="openOnboardModal()">新员工入职配发</button>
+          <button type="button" class="soft-primary" style="height:30px;padding:0 12px;font-size:12px" onclick="exportMonthlySummaryExcel()" title="一次导出含综合概览、终端、异常、机房、公共盘与租赁的多 Sheet 月报 Excel">导出月度综合报表 Excel</button>
+        </div>
+        <!-- 1. 顶部台账巡检健康条 -->
+        <div class="home-health-card" id="homeAlertBar">
+          <div class="home-health-left">
+            <span class="home-health-ico" id="homeHealthIco" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg>
+            </span>
+            <div>
+              <span class="home-health-label" id="homeHealthTitle">台账巡检体检</span>
+              <span class="home-health-sub" id="homeHealthSub">加载数据后自动核查冲突与配比</span>
+            </div>
+          </div>
+          <div class="home-alert-items" id="homeAlertItems"><span class="alert-pill">加载数据后自动体检</span></div>
+        </div>
+
+        <!-- 2. 顶部 3 张核心 KPI 卡片 -->
+        <div class="kpi-grid" id="kpiDashboard">
+          <div class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-head-left">
+                <span class="kpi-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg></span>
+                <span class="kpi-title">终端资产总览</span>
+              </span>
+              <span class="kpi-tag" id="kpiAssetRate">在用率 —</span>
+            </div>
+            <div class="kpi-main-row">
+              <div class="kpi-main"><span class="kpi-num" id="kpiAssetTotal">0</span><span class="kpi-unit">台终端设备</span></div>
+              <div class="kpi-ring-wrap" id="kpiAssetRingWrap"></div>
+            </div>
+            <div class="kpi-bar" id="kpiAssetBar">
+              <div class="kpi-bar-seg" style="width:50%;background:var(--chart-1)"></div>
+              <div class="kpi-bar-seg" style="width:35%;background:var(--chart-2)"></div>
+              <div class="kpi-bar-seg" style="width:15%;background:var(--chart-4)"></div>
+            </div>
+            <div class="kpi-foot" id="kpiAssetFoot">
+              <span class="kpi-chip" onclick="quickFilterAsset('cat','主机')">主机 <b>0</b></span>
+              <span class="kpi-chip" onclick="quickFilterAsset('cat','显示器')">显示器 <b>0</b></span>
+              <span class="kpi-chip" onclick="quickFilterAsset('cat','笔记本')">笔记本 <b>0</b></span>
+              <span class="kpi-chip" onclick="quickFilterAsset('status','闲置')">闲置 <b>0</b></span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-head-left">
+                <span class="kpi-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01"/></svg></span>
+                <span class="kpi-title">机构与主力品牌</span>
+              </span>
+              <span class="kpi-tag" id="kpiBrandTop">主力品牌 —</span>
+            </div>
+            <div class="kpi-main"><span class="kpi-num" id="kpiInstMain">0</span><span class="kpi-unit" id="kpiInstSub">各机构在册汇总</span></div>
+            <div class="kpi-bar" id="kpiInstBar">
+              <div class="kpi-bar-seg" style="width:100%;background:var(--border)"></div>
+            </div>
+            <div class="kpi-foot" id="kpiInstFoot">
+              <span class="kpi-chip">加载 CSV 后自动按机构汇总</span>
+            </div>
+          </div>
+
+          <div class="kpi-card" id="kpiCardDrive">
+            <div class="kpi-head">
+              <span class="kpi-head-left">
+                <span class="kpi-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg></span>
+                <span class="kpi-title">公共盘权限统计</span>
+              </span>
+              <span class="kpi-tag" id="kpiDriveCountTag">0 个公共盘</span>
+            </div>
+            <div class="kpi-main"><span class="kpi-num" id="kpiDriveTotal">0</span><span class="kpi-unit">条授权记录</span></div>
+            <div class="kpi-bar" id="kpiDriveBar">
+              <div class="kpi-bar-seg" style="width:20%;background:var(--chart-1)"></div>
+              <div class="kpi-bar-seg" style="width:30%;background:var(--chart-2)"></div>
+              <div class="kpi-bar-seg" style="width:50%;background:var(--chart-3)"></div>
+            </div>
+            <div class="kpi-foot" id="kpiDriveFoot">
+              <span class="kpi-chip" onclick="navAction('drive-list')">管理员 <b id="kpiDriveAdmin">0</b></span>
+              <span class="kpi-chip" onclick="navAction('drive-list')">空盘 <b id="kpiDriveEmpty">0</b></span>
+              <span class="kpi-chip" onclick="navAction('drive-audit')">账号对账</span>
+            </div>
+          </div>
+
+          <div class="kpi-card feat-lease-only" id="kpiCardLease">
+            <div class="kpi-head">
+              <span class="kpi-head-left">
+                <span class="kpi-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg></span>
+                <span class="kpi-title">设备租赁概览</span>
+              </span>
+              <span class="kpi-tag" id="kpiLeaseActiveTag">在租 0 台</span>
+            </div>
+            <div class="kpi-main"><span class="kpi-num" id="kpiLeaseMonthFee" style="font-size:24px">¥0</span><span class="kpi-unit" id="kpiLeaseMonthSub">本月应付租金</span></div>
+            <div class="kpi-bar" id="kpiLeaseBar">
+              <div class="kpi-bar-seg" style="width:100%;background:var(--border)"></div>
+            </div>
+            <div class="kpi-foot" id="kpiLeaseFoot">
+              <span class="kpi-chip" onclick="navAction('lease-list')">进入租赁对账</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 纯 SVG 交互式数据图表行（点击直接下钻筛选） -->
+        <div class="home-charts-grid">
+          <div class="chart-card">
+            <div class="chart-card-head">
+              <div><span class="chart-card-title">终端类别与状态构成</span><span class="chart-card-sub" style="margin-left:8px">点击图例直达筛选</span></div>
+              <button class="btn-clear-filter" id="btnHomeGoInv" style="padding:3px 10px;font-size:12px" onclick="navAction('asset-inventory')">进入资产盘点表</button>
+            </div>
+            <div id="homeCatDonutBox"><div style="text-align:center;color:var(--text-muted);padding:28px 0">加载终端资产 CSV 后自动生成类别分布图</div></div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-card-head">
+              <div><span class="chart-card-title">出厂年份分布与服役年限</span><span class="chart-card-sub" id="homeYearChartHint" style="margin-left:8px">点击年份柱条直达筛选</span></div>
+              <button class="btn-clear-filter" style="padding:3px 10px;font-size:12px" onclick="exportOver5()">导出超期清单</button>
+            </div>
+            <div id="homeYearBarBox"><div style="text-align:center;color:var(--text-muted);padding:28px 0">加载终端资产 CSV 后自动生成年份分布图</div></div>
+          </div>
+        </div>
+
+        <!-- 4. 底部明细汇总表（机构汇总 + 公共盘汇总） -->
+        <div class="home-tables-grid" id="homeTablesGrid">
+          <div class="panel" style="margin-bottom:0">
+            <h2><span>一、各机构终端资产明细汇总</span><button class="btn-clear-filter" style="padding:4px 10px;font-size:12.5px" onclick="navAction('asset-list')">进入资产列表</button></h2>
+            <div class="overflow" style="max-height:320px">
+              <table>
+                <thead><tr><th>所属机构</th><th>主机</th><th>显示器</th><th>笔记本</th><th>在用</th><th>闲置/其他</th><th>总数与占比</th></tr></thead>
+                <tbody id="homeAssetSummaryBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel" id="homeDrivePanel" style="margin-bottom:0">
+            <h2><span>二、公共盘权限分布汇总</span><button class="btn-clear-filter" style="padding:4px 10px;font-size:12.5px" onclick="navAction('drive-list')">进入公共盘列表</button></h2>
+            <div class="overflow" style="max-height:320px">
+              <table>
+                <thead><tr><th>公共盘名称</th><th>授权人次</th><th>管理员</th><th>普通/未分级</th><th>盘状态</th><th>操作</th></tr></thead>
+                <tbody id="homeDriveSummaryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. 按需展示：设备租赁月度费用汇总（仅在存在租用设备时显示） -->
+        <div class="panel feat-lease-only" id="homeLeasePanel" style="display:none;margin-top:14px">
+          <h2><span>三、租用设备本月费用分布（终端电脑 + 机房服务器）</span><button class="btn-clear-filter" style="padding:4px 10px;font-size:12.5px" onclick="navAction('lease-list')">进入租赁与对账</button></h2>
+          <div class="overflow" style="max-height:280px">
+            <table>
+              <thead><tr><th>所属机构</th><th>在租终端</th><th>在租服务器</th><th>到期预警</th><th id="homeLeaseMonthHead">本月应付（元）</th><th>累计估算（元）</th><th>占比</th></tr></thead>
+              <tbody id="homeLeaseSummaryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
