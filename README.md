@@ -11,6 +11,23 @@
 
 ---
 
+## 界面预览（浅色 / 暗黑双主题）
+
+> 以下均为内置「演示沙箱」真实渲染截图，下载后点击顶部 **「体验演示沙箱」** 即可零门槛体验同款效果。
+
+### 首页数据概览（浅色模式）
+![0xLedger 首页数据概览（浅色模式）](./docs/screenshots/01-home-light.png)
+
+### 终端资产台账（暗黑 Dark Lime 模式）
+![0xLedger 终端资产台账（暗黑模式）](./docs/screenshots/02-assets-dark.png)
+
+### 机房机柜立面图 & 轻量 IPAM 网段矩阵
+| 机房与机柜 U 位可视化立面图 | 轻量 IPAM `/24` 网段地址矩阵 |
+| :---: | :---: |
+| ![机房机柜立面图](./docs/screenshots/03-rack-light.png) | ![轻量 IPAM 网段矩阵](./docs/screenshots/04-ipam-dark.png) |
+
+---
+
 ## 快速开始（3 步上手）
 
 1. 前往 [**Releases 页面**](https://github.com/ReidLiao/0xLedger/releases/latest) 下载最新的 `0xLedger-v6.0.1-release.zip` 并解压到本地任意文件夹。
