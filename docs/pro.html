@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="零账 Pro（0xLedger Pro）：零服务器、纯本地加密、买断制的企业 IT 资产与现场执行工作台。5 分钟接管旧 Excel，支持热敏标签、手写签收单、盘点差异报告与局域网软硬件自动采集核查。">
+<title>零账 Pro · 0xLedger Pro — 零服务器、纯本地买断制企业 IT 资产工作台</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Ccircle cx='24.5' cy='7.5' r='2.8' fill='%233b82f6'/%3E%3Ctext x='5.5' y='21.5' fill='%23f8fafc' font-family='ui-monospace,SFMono-Regular,Menlo,monospace' font-size='13.5' font-weight='800'%3E0x%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f8fafc;
+  --card:#ffffff;
+  --ink:#0f172a;
+  --ink-2:#334155;
+  --muted:#64748b;
+  --line:#e2e8f0;
+  --brand:#1d4ed8;
+  --brand-hover:#1e40af;
+  --brand-soft:#eff6ff;
+  --brand-border:#bfdbfe;
+  --ok:#059669;
+  --ok-soft:#ecfdf5;
+  --warn:#b45309;
+  --warn-soft:#fffbeb;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+/* Top Navbar */
+.nav{position:sticky;top:0;z-index:50;background:rgba(248,250,252,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav-inner{height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.2px}
+.brand-mark{width:32px;height:32px;border-radius:8px;background:var(--ink);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;font-weight:800;position:relative}
+.brand-mark::after{content:"";position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:#3b82f6}
+.brand-name{font-size:16px;color:var(--ink)}
+.brand-sub{font-size:12px;color:var(--muted);font-weight:500;font-family:var(--mono)}
+.nav-links{display:flex;align-items:center;gap:22px;font-size:14px;color:var(--ink-2)}
+.nav-links a:hover{color:var(--brand)}
+.nav-cta{display:flex;align-items:center;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 16px;border-radius:8px;font-size:14px;font-weight:600;border:1px solid transparent;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:hover{background:var(--brand-hover)}
+.btn-outline{background:var(--card);color:var(--ink);border-color:var(--line)}
+.btn-outline:hover{border-color:#cbd5e1;background:#f1f5f9}
+.btn-lg{height:44px;padding:0 22px;font-size:15px}
+
+/* Hero */
+.hero{padding:72px 0 56px;background:radial-gradient(900px 420px at 50% -10%,rgba(29,78,216,.09),transparent 70%)}
+.hero-inner{text-align:center;max-width:820px;margin:0 auto}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:var(--brand-soft);border:1px solid var(--brand-border);color:var(--brand);font-size:12.5px;font-weight:600}
+.pill-dot{width:7px;height:7px;border-radius:50%;background:var(--brand)}
+.hero h1{margin:18px 0 16px;font-size:clamp(30px,4.5vw,46px);line-height:1.18;letter-spacing:-.8px;color:var(--ink)}
+.hero h1 span{color:var(--brand)}
+.hero p.lead{margin:0 auto 28px;max-width:680px;font-size:16.5px;color:var(--ink-2)}
+.hero-actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.hero-trust{margin-top:26px;display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.hero-trust span{display:inline-flex;align-items:center;gap:6px}
+.hero-trust i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok)}
+
+/* Sections */
+section{padding:56px 0}
+.sec-head{max-width:720px;margin:0 auto 36px;text-align:center}
+.sec-kicker{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--brand);margin-bottom:8px}
+.sec-head h2{margin:0 0 10px;font-size:clamp(22px,3vw,30px);letter-spacing:-.4px}
+.sec-head p{margin:0;font-size:15px;color:var(--muted)}
+
+/* Architecture Bridge */
+.bridge{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:16px;align-items:stretch}
+.bridge-col{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.bridge-col.core{background:linear-gradient(180deg,#0f172a 0%,#1e293b 100%);color:#f8fafc;border-color:#1e293b;box-shadow:0 16px 36px rgba(15,23,42,.14)}
+.bridge-tag{display:inline-block;font-size:11.5px;font-family:var(--mono);font-weight:700;padding:3px 8px;border-radius:6px;margin-bottom:10px;background:#f1f5f9;color:var(--ink-2)}
+.bridge-col.core .bridge-tag{background:rgba(59,130,246,.22);color:#93c5fd}
+.bridge-col h3{margin:0 0 6px;font-size:17px}
+.bridge-col p.sub{margin:0 0 14px;font-size:13px;color:var(--muted)}
+.bridge-col.core p.sub{color:#cbd5e1}
+.bridge-list{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink-2);display:flex;flex-direction:column;gap:6px}
+.bridge-col.core .bridge-list{color:#e2e8f0}
+
+/* Feature Grid */
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card-ico{width:38px;height:38px;border-radius:10px;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:800;font-size:14px;margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:16.5px}
+.card p{margin:0;font-size:13.8px;color:var(--ink-2)}
+.card ul{margin:10px 0 0;padding-left:18px;font-size:13.3px;color:var(--ink-2);display:flex;flex-direction:column;gap:5px}
+
+/* Comparison Table */
+.table-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:720px}
+th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f1f5f9;font-weight:700;color:var(--ink)}
+tr:last-child td{border-bottom:none}
+tr.highlight-row td{background:var(--brand-soft)}
+.badge-yes{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok);font-size:12px;font-weight:600}
+.badge-no{display:inline-block;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:var(--muted);font-size:12px;font-weight:600}
+
+/* Pricing */
+.pricing-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:stretch}
+.price-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;position:relative}
+.price-card.featured{border:2px solid var(--brand);box-shadow:0 14px 30px rgba(29,78,216,.1)}
+.price-ribbon{position:absolute;top:-11px;right:16px;background:var(--brand);color:#fff;font-size:11.5px;font-weight:700;padding:2px 10px;border-radius:999px}
+.price-tier{font-size:15.5px;font-weight:700;margin:0 0 4px}
+.price-target{font-size:12.5px;color:var(--muted);margin:0 0 14px}
+.price-num{display:flex;align-items:baseline;gap:6px;margin-bottom:4px}
+.price-num b{font-size:30px;font-family:var(--mono);letter-spacing:-1px;color:var(--ink)}
+.price-num span{font-size:13px;color:var(--muted)}
+.price-note{font-size:12px;color:var(--brand);font-weight:600;margin-bottom:14px;min-height:18px}
+.price-list{margin:0 0 18px;padding:0;list-style:none;font-size:13px;color:var(--ink-2);display:flex;flex-direction:column;gap:8px;flex:1}
+.price-list li{padding-left:18px;position:relative}
+.price-list li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:700}
+.price-foot{font-size:12px;color:var(--muted);border-top:1px dashed var(--line);padding-top:12px;margin-bottom:14px}
+
+/* Early Bird Registration Helper */
+.reg-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:start}
+.form-row{margin-bottom:12px}
+.form-row label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:5px}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:9px 11px;border-radius:8px;border:1px solid #cbd5e1;font-size:13.5px;font-family:var(--sans);color:var(--ink);background:#fff}
+.form-row input:focus,.form-row select:focus,.form-row textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(29,78,216,.12)}
+.reg-preview{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:14px;font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;color:var(--ink-2);min-height:170px}
+.contact-strip{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--brand-soft);border:1px solid var(--brand-border);font-size:13px;color:var(--ink-2)}
+.contact-strip b{color:var(--brand)}
+.copy-msg{font-size:12.5px;color:var(--ok);font-weight:600;margin-left:10px}
+
+/* FAQ */
+.faq-list{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+details.faq{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+details.faq summary{cursor:pointer;font-weight:700;font-size:14.5px;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px}
+details.faq summary::after{content:"+";font-family:var(--mono);font-size:18px;color:var(--muted)}
+details.faq[open] summary::after{content:"−";color:var(--brand)}
+details.faq p{margin:10px 0 0;font-size:13.8px;color:var(--ink-2)}
+
+/* Footer */
+footer{border-top:1px solid var(--line);padding:28px 0;margin-top:32px;font-size:13px;color:var(--muted)}
+.foot-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+@media (max-width:980px){
+  .bridge,.grid-3,.pricing-grid,.reg-box{grid-template-columns:1fr 1fr}
+  .pricing-grid{grid-template-columns:1fr 1fr}
+  .bridge{grid-template-columns:1fr}
+  .reg-box{grid-template-columns:1fr}
+}
+@media (max-width:680px){
+  .nav-links{display:none}
+  .grid-3,.grid-2,.pricing-grid{grid-template-columns:1fr}
+  .hero{padding:48px 0 36px}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#">
+      <span class="brand-mark">0x</span>
+      <span>
+        <span class="brand-name">零账 Pro</span>
+        <span class="brand-sub">· 0xLedger Pro</span>
+      </span>
+    </a>
+    <nav class="nav-links">
+      <a href="#position">生态位</a>
+      <a href="#features">核心能力</a>
+      <a href="#compare">竞品对比</a>
+      <a href="#pricing">买断定价</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-outline" href="./index.html?demo=1">3 秒在线沙箱</a>
+      <a class="btn btn-primary" href="#register">预约早鸟名额</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-inner">
+    <div class="pill"><span class="pill-dot"></span>2027 企业商业版 v7.0 · 早鸟共创名额开放预约</div>
+    <h1>零服务器、纯本地加密、买断制的<br><span>IT 资产现场执行工作台</span></h1>
+    <p class="lead">
+      不取代用友/金蝶财务 ERP，也不取代钉钉/企微 OA。专为 30–500 人中小企业、IT 运维外包商（MSP）与办公设备租赁商打造，<strong>5 分钟接管杂乱旧 Excel</strong>，用一次买断终结 SaaS 年费与数据上云焦虑。
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="./index.html?demo=1">免下载体验在线沙箱（3 秒上手）</a>
+      <a class="btn btn-outline btn-lg" href="#pricing">查看两档买断与早鸟价</a>
+      <a class="btn btn-outline btn-lg" href="https://github.com/ReidLiao/0xLedger" target="_blank" rel="noopener noreferrer">查看开源基线 v6.0.1 ↗</a>
+    </div>
+    <div class="hero-trust">
+      <span><i></i>零服务器 / 免 Docker / 免数据库</span>
+      <span><i></i>AES-256-GCM 离线加密归档</span>
+      <span><i></i>永久买断不锁数据</span>
+      <span><i></i>支持正规电子普票与对公采购</span>
+    </div>
+  </div>
+</section>
+
+<section id="position">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-kicker">POSITIONING</div>
+      <h2>不与现有 ERP / OA 冲突，专补“IT 现场失控”空白</h2>
+      <p>超过 50 台设备后，Excel 必然版本混乱、离职漏收、账实不符；而云端 SaaS 年费高昂、多公司加价、涉密数据无法过审。零账 Pro 精准卡位现场执行与对账桥接层。</p>
+    </div>
+    <div class="bridge">
+      <div class="bridge-col">
+        <span class="bridge-tag">审批层 · 现有 OA</span>
+        <h3>钉钉 / 企微 / 飞书 / 泛微</h3>
+        <p class="sub">沿用企业原有审批流程，不强推重复建流</p>
+        <ul class="bridge-list">
+          <li>采购申请、领用审批、离职清退、报废流程</li>
+          <li>产出唯一审批单号，直接关联至零账 Pro</li>
+          <li>回收零账 Pro 生成的 A4 签字归档单据</li>
+        </ul>
+      </div>
+      <div class="bridge-col core">
+        <span class="bridge-tag">核心执行层 · 零账 Pro (v7.0)</span>
+        <h3>纯本地零服务器 · 管实、管人、管配置、留证据</h3>
+        <p class="sub">Tauri 桌面版直连本地/SMB 共享盘 + 便携 HTML 兜底</p>
+        <ul class="bridge-list">
+          <li>任意旧 Excel 智能列映射，5 分钟平滑迁移历史台账</li>
+          <li>实机校准热敏标签 + 正式盘点任务与差异汇总报告</li>
+          <li>手写电子签收单（支持手机局域网扫码签字自动归档）</li>
+          <li>局域网免提权软硬件全量采集 + 基线核查 + 盗版/远控排查</li>
+          <li>原生无限多账套、机柜立面、IPAM、SMB 权限与租赁计费</li>
+        </ul>
+      </div>
+      <div class="bridge-col">
+        <span class="bridge-tag">账务层 · 财务 ERP</span>
+        <h3>用友 / 金蝶 / 财务总账</h3>
+        <p class="sub">横向输出规范财务口径，不再手工对账</p>
+        <ul class="bridge-list">
+          <li>按部门/成本中心输出月度直线折旧分摊表</li>
+          <li>单台设备标准 A4《固定资产登记卡》打印</li>
+          <li>首页一键导出高管《管理层资产月报》</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-kicker">PRO EXCLUSIVE</div>
+      <h2>从“极客工具”升级为“老板愿买单的企业软件”</h2>
+      <p>在开源基线 v6.0.1 全部透明能力之上，零账 Pro 重点攻克 6 大企业级付费刚需断层。</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-ico">01</div>
+        <h3>Tauri 桌面原生 + 便携 HTML 兜底</h3>
+        <p>彻底告别浏览器每次重启都要重复点击“允许访问文件夹”的烦躁体验；原生直连本地与 NAS/SMB 共享盘。</p>
+        <ul>
+          <li>提供轻装版（5–8 MB）与断网全量版（内置 WebView2）</li>
+          <li>附带 100% 物理零外连便携 HTML 兜底版，禁装 exe 内网同样可用</li>
+          <li>零后端静态 minisign 验签，5 秒一键热更新</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-ico">02</div>
+        <h3>任意旧 Excel 智能列映射导入</h3>
+        <p>彻底消除“历史台账太乱迁不过来”的切换阻力，旧表拖入后 5 分钟完成结构化入库。</p>
+        <ul>
+          <li>支持 <code>.xlsx / .xls / .csv</code> 拖拽识别表头与下拉映射</li>
+          <li>内置混杂日期格式自动清洗（含 Excel 序列号日期）</li>
+          <li>资产编号 / SN 查重预警与异常行高亮预览</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-ico">03</div>
+        <h3>局域网免提权采集与合规核查</h3>
+        <p>员工双击 2 秒上报或共享盘静默投递，无需管理员权限，自动建立全量软硬件基线。</p>
+        <ul>
+          <li>全量硬件 SN/CPU/内存/硬盘/MAC + <code>HKLM/HKCU</code> 已装软件</li>
+          <li>基线快照 Diff：高亮私拆内存硬盘与新增/卸载软件</li>
+          <li>一键排查高风险商业软件（防版权律师函）与违规远控软件</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-ico">04</div>
+        <h3>“对外三张纸”商业级无纸化闭环</h3>
+        <p>老板、财务与员工最常看到的是发出去的单据，三张纸全部按商业级标准精排。</p>
+        <ul>
+          <li><strong>A4 手写电子签收单</strong>：支持本机/平板或手机局域网扫码签字，300DPI 自动归档</li>
+          <li><strong>实机校准热敏标签</strong>：内置 40×30 / 50×30 / 60×40 / 70×50mm 常用预设</li>
+          <li><strong>正式盘点差异报告 &amp; 管理层月报</strong>：带签字栏与核心 KPI 预警</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-ico">05</div>
+        <h3>离线 Ed25519 白标与永久回退许可</h3>
+        <p>全程零联网验签，满足物理隔离内网审计要求；授权企业名称锁定展示在顶栏与全部打印单据抬头。</p>
+        <ul>
+          <li>支持自定义企业 Logo 与单据底部免责声明</li>
+          <li>服务商/集团版支持无限多客户/子公司独立抬头切换</li>
+          <li><strong>永久回退许可</strong>：授权期内版本永久可用，绝不因不续费锁死数据</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-ico">06</div>
+        <h3>企业深蓝视觉 + 三场景防杂乱</h3>
+        <p>默认浅灰白底 + 沉稳深蓝商务主题，消除极客黑客感；首次打开按角色一键隐藏无关模块。</p>
+        <ul>
+          <li><strong>极简行政版</strong>（仅露 5 项核心菜单，行政财务零学习成本）</li>
+          <li><strong>标准 IT 运维版</strong>（完整终端、采集、机柜、IPAM、SMB 与折旧）</li>
+          <li><strong>外包/租赁商版</strong>（高亮多公司切换、租赁对账与退租归档）</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-kicker">BENCHMARK</div>
+      <h2>横向对比：为什么中小微与 MSP 服务商选择零账 Pro？</h2>
+      <p>基于国内主流资产管理产品的公开定价与架构形态对比。</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:18%">产品类别</th>
+            <th style="width:20%">常见收费模式</th>
+            <th style="width:22%">部署与数据主权</th>
+            <th style="width:40%">核心差异与选型结论</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>云端 SaaS</strong><br><span style="color:var(--muted);font-size:12px">易点易动 / 易盘点 / 优录</span></td>
+            <td>¥699–¥17,999 / 年<br><span style="color:var(--muted);font-size:12px">多公司/多抬头按套加价</span></td>
+            <td>数据托管第三方公有云，强依赖联网</td>
+            <td>停续费即锁数据，长期 TCO 高；金融、制造、涉密与内审严格企业难以通过数据上云审查。</td>
+          </tr>
+          <tr>
+            <td><strong>传统单机买断</strong><br><span style="color:var(--muted);font-size:12px">智信 / 里诺等老牌软件</span></td>
+            <td>单机 ¥500–¥3,500<br><span style="color:var(--muted);font-size:12px">局域网版 ¥13,000+</span></td>
+            <td>老旧 C/S + 实体加密狗</td>
+            <td>界面陈旧、加密狗易损换机麻烦；纯行政视角，缺失 IT 机柜/IPAM/SMB 与软硬件自动采集能力。</td>
+          </tr>
+          <tr>
+            <td><strong>开源自托管</strong><br><span style="color:var(--muted);font-size:12px">Snipe-IT / Chemex</span></td>
+            <td>开源免费<br><span style="color:var(--muted);font-size:12px">官方托管 $400–$2,500/年</span></td>
+            <td>强依赖 Linux + Docker + MySQL</td>
+            <td>需要专职运维维护服务器、数据库备份与补丁；缺乏国内热敏标签、A4 签收单与租赁计费习惯。</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>零账 Pro</strong><br><span style="color:var(--brand);font-size:12px;font-weight:600">0xLedger Pro</span></td>
+            <td><strong>买断制</strong><br>单抬头 ¥299 / ¥599<br>多抬头 ¥899 / ¥1,599</td>
+            <td><strong>纯本地桌面 + 便携 HTML</strong><br>NAS / 网盘 / AES 离线加密</td>
+            <td><strong>零服务器零年费 + 5 分钟迁旧表 + 局域网全量采集核查 + 原生多账套</strong>，30–500 人企业、MSP 与租赁商高性价比唯一解。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sec-head" style="margin-top:44px;margin-bottom:22px">
+      <h2 style="font-size:21px">透明说明：桌面版 vs 便携 HTML 版能力边界</h2>
+      <p>购买零账 Pro 同时获得双形态交付包，以下边界提前公开，无隐藏套路。</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>核心能力</th>
+            <th>Tauri 桌面安装包（主推）</th>
+            <th>单文件便携 HTML 版（严格内网兜底）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>免重复授权直连本地 / SMB 目录</td>
+            <td><span class="badge-yes">原生直连，记忆路径</span></td>
+            <td><span class="badge-no">浏览器重开需重新授权目录</span></td>
+          </tr>
+          <tr>
+            <td>离线 <code>.lic</code> 验签与企业抬头白标</td>
+            <td><span class="badge-yes">Rust 原生层验签</span></td>
+            <td><span class="badge-yes">支持（前端验签）</span></td>
+          </tr>
+          <tr>
+            <td>手写电子签收单自动归档</td>
+            <td><span class="badge-yes">本机/平板 + 手机局域网扫码回传</span></td>
+            <td><span class="badge-yes">支持本机/平板直接签字归档</span></td>
+          </tr>
+          <tr>
+            <td>局域网临时采集接收端（6 位令牌）</td>
+            <td><span class="badge-yes">支持（Rust 临时端口，采完即关）</span></td>
+            <td><span class="badge-no">仅支持共享目录 inbox/ 手动导入</span></td>
+          </tr>
+          <tr>
+            <td>静态 minisign 5 秒在线热更新</td>
+            <td><span class="badge-yes">支持（可一键关闭检查）</span></td>
+            <td><span class="badge-no">物理零外连（更新中心手动下载替换）</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-kicker">PRICING</div>
+      <h2>一次买断、透明分档，拒绝年费绑架</h2>
+      <p>所有商业版均采用「永久回退许可」：包含当前版本永久本地使用权 + 1 年免费版本更新；次年可自愿 ¥99/年 续更新，不续费已购版本永久可用、绝不锁数据。</p>
+    </div>
+
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="price-tier">社区开源版</div>
+        <div class="price-target">0xLedger v6.0.1 · 个人/评估</div>
+        <div class="price-num"><b>¥0</b><span>永久免费</span></div>
+        <div class="price-note">Source-Available 源码公开</div>
+        <ul class="price-list">
+          <li>单文件浏览器离线版全部基线功能</li>
+          <li>终端台账 / 机柜 / IPAM / SMB / 加密归档</li>
+          <li>源码 100% 公开可审计，证明纯本地零后门</li>
+        </ul>
+        <div class="price-foot">仅修严重 Bug，不含 v7 商业能力与 1v1 售后。</div>
+        <a class="btn btn-outline" href="https://github.com/ReidLiao/0xLedger/releases/latest" target="_blank" rel="noopener noreferrer">前往 GitHub 下载</a>
+      </div>
+
+      <div class="price-card featured">
+        <span class="price-ribbon">中小企业主推</span>
+        <div class="price-tier">零账 Pro · 标准版</div>
+        <div class="price-target">30–500 人企业 IT / 行政财务</div>
+        <div class="price-num"><b>¥299</b><span>早鸟前 30 名</span></div>
+        <div class="price-note">正式定价 ¥599（单企业抬头买断）</div>
+        <ul class="price-list">
+          <li>Tauri 轻装/断网双包 + 便携 HTML 兜底版</li>
+          <li>绑定 1 个企业抬头的离线 Ed25519 <code>.lic</code></li>
+          <li>带唯一编号《商业使用授权书》PDF + 5 页速查手册</li>
+          <li>旧 Excel 智能映射 + 热敏标签 + 手写签收 + 盘点报告</li>
+          <li>局域网免提权软硬件采集 + 基线核查与合规排查</li>
+          <li>含 1 年免费热更新 + 客户群标准使用答疑</li>
+        </ul>
+        <div class="price-foot">可开电子普票 / 对公；不含旧表人工清洗与定制改造。</div>
+        <a class="btn btn-primary" href="#register" onclick="selectTier('零账 Pro 标准版（早鸟 ¥299 / 单企业抬头）')">预约早鸟名额</a>
+      </div>
+
+      <div class="price-card">
+        <div class="price-tier">服务商 / 集团版</div>
+        <div class="price-target">MSP 运维外包商 / 设备租赁商 / 集团</div>
+        <div class="price-num"><b>¥899</b><span>早鸟前 15 名</span></div>
+        <div class="price-note">正式定价 ¥1,599（多抬头买断）</div>
+        <ul class="price-list">
+          <li>包含标准版全部商业功能与交付物</li>
+          <li><strong>无限多公司 / 多客户独立打印抬头白标切换</strong></li>
+          <li>设备租赁计费对账与退租手写签收归档增强</li>
+          <li>多客户一键管理层月报批量导出</li>
+          <li>含 1 年免费更新 + v7.x 路线图高权重投票权</li>
+        </ul>
+        <div class="price-foot">一套软件合规服务 5–30+ 家客户，无按企业抬头续费。</div>
+        <a class="btn btn-outline" href="#register" onclick="selectTier('零账 Pro 服务商/集团版（早鸟 ¥899 / 无限多抬头）')">预约多抬头早鸟</a>
+      </div>
+
+      <div class="price-card">
+        <div class="price-tier">企业定制与迁移</div>
+        <div class="price-target">历史旧表复杂 / 专属单据模板</div>
+        <div class="price-num"><b>¥1,500+</b><span>按需报价</span></div>
+        <div class="price-note">50% 定金启动 · 验收结清</div>
+        <ul class="price-list">
+          <li>历史杂乱 Excel 人工清洗、字段规范与全量入库</li>
+          <li>定制专属 A4 单据排版 / 用友金蝶 ERP 导出格式</li>
+          <li>多子公司账套 / 租赁业务专项配置与远程培训</li>
+          <li>交付书面验收清单，明晰工期与边界</li>
+        </ul>
+        <div class="price-foot">独立专项服务，与标准买断群答疑严格隔离。</div>
+        <a class="btn btn-outline" href="#register" onclick="selectTier('企业定制与数据迁移（¥1,500–¥5,000+ 按需评估）')">咨询定制需求</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="register">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-kicker">EARLY ACCESS</div>
+      <h2>预约 v7.0 早鸟名额 &amp; 需求优先排期</h2>
+      <p>前 30 位标准版与前 15 位服务商版早鸟客户将直接进入共创群，您的高频痛点将优先进入 v7.0 首批交付清单。</p>
+    </div>
+
+    <div class="reg-box">
+      <div>
+        <div class="form-row">
+          <label for="regTier">意向版本档位</label>
+          <select id="regTier" onchange="updateRegText()">
+            <option value="零账 Pro 标准版（早鸟 ¥299 / 单企业抬头）">零账 Pro 标准版（早鸟 ¥299 / 单企业抬头）</option>
+            <option value="零账 Pro 服务商/集团版（早鸟 ¥899 / 无限多抬头）">零账 Pro 服务商/集团版（早鸟 ¥899 / 无限多抬头）</option>
+            <option value="企业定制与数据迁移（¥1,500–¥5,000+ 按需评估）">企业定制与数据迁移（¥1,500–¥5,000+ 按需评估）</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="regOrg">企业简称 / 业务类型</label>
+          <input id="regOrg" type="text" placeholder="如：XX 科技（120人 IT运维） / XX 电脑租赁 / MSP 外包" oninput="updateRegText()">
+        </div>
+        <div class="form-row">
+          <label for="regScale">管理设备规模</label>
+          <select id="regScale" onchange="updateRegText()">
+            <option value="50 台以内">50 台以内</option>
+            <option value="50–200 台" selected>50–200 台</option>
+            <option value="200–500 台">200–500 台</option>
+            <option value="500 台以上 / 多客户账套">500 台以上 / 多客户账套</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="regNeed">最急需解决的 1–2 个痛点</label>
+          <textarea id="regNeed" rows="3" placeholder="例如：旧 Excel 迁移、热敏标签打印、员工手写签收单、盗版软件/硬件异动排查、租赁计费对账…" oninput="updateRegText()"></textarea>
+        </div>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px">
+          <button type="button" class="btn btn-primary" onclick="copyRegText()">一键复制意向登记单</button>
+          <a class="btn btn-outline" href="./index.html?demo=1">先体验在线沙箱</a>
+          <span class="copy-msg" id="copyMsg"></span>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--ink-2);margin-bottom:6px">生成的登记单（纯本地生成，复制后直接发送）</div>
+        <div class="reg-preview" id="regPreview"></div>
+        <div class="contact-strip">
+          <strong>如何锁定早鸟名额：</strong><br>
+          点击左侧按钮复制登记单，添加作者微信 <b>[部署前请替换为你的微信号]</b>（备注：<code>零账Pro早鸟</code>），或发邮件至 <b>[部署前请替换为你的商业联系邮箱]</b>。<br>
+          <span style="color:var(--muted);font-size:12px">付款并登记授权企业全称后，3 分钟内交付专属 <code>.lic</code> 授权文件、PDF 授权书与更新中心访问口令。</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" style="background:#fff;border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-kicker">FAQ</div>
+      <h2>采购与技术常见问题</h2>
+    </div>
+    <div class="faq-list">
+      <details class="faq" open>
+        <summary>1. 纯物理隔离内网（完全断网）能正常激活和使用吗？</summary>
+        <p>完全可以。零账 Pro 采用离线 Ed25519 非对称签名 <code>.lic</code> 文件本地验签，全程零联网验证；交付包同时提供内置 WebView2 Runtime 的断网全量安装包与 100% 零外连便携 HTML 版，可在系统设置中彻底关闭“检查更新”。</p>
+      </details>
+      <details class="faq">
+        <summary>2. 买断后 1 年免费更新到期了，不续费软件会停用或锁数据吗？</summary>
+        <p>绝不会。所有数据 100% 以开放 CSV/JSON 与标准 AES-256 归档存在您自己的电脑或 NAS 里；授权采用永久回退许可机制，您已获取的 1 年更新期内版本永久有效、无限期使用。次年仅在需要升级最新功能时自愿支付 ¥99/年 续更新。</p>
+      </details>
+      <details class="faq">
+        <summary>3. 更换办公电脑或重装系统后，授权还能继续用吗？</summary>
+        <p>可以。零账 Pro 不绑定硬件加密狗或主板硬件码，而是绑定您的授权企业全称。换机时直接拷贝账套目录与您的 <code>.lic</code> 授权文件导入即可无缝继续使用，无换机解绑焦虑。</p>
+      </details>
+      <details class="faq">
+        <summary>4. 怎么证明你们真的不会偷偷上传企业敏感资产数据？</summary>
+        <p>社区基线 <code>0xLedger v6.0.1</code> 源码 100% 公开在 GitHub，且内置严格 <code>Content-Security-Policy: connect-src 'none'</code> 策略；商业版桌面端同样遵循前端零外连与零遥测原则，随包提供 SHA-256 校验值供贵司信息安全部门审计核验。</p>
+      </details>
+      <details class="faq">
+        <summary>5. 可以走企业报销、开具正规发票与对公转账吗？</summary>
+        <p>支持。每份商业授权均随附带唯一授权编号的正式《商业使用授权书》PDF；正式商业化阶段提供正规电子普通发票与对公收款渠道，方便企业财务入账报销。</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-inner">
+    <div><strong>零账 Pro · 0xLedger Pro</strong> — 纯本地零服务器企业 IT 资产与现场执行工作台</div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap">
+      <a href="./index.html?demo=1">在线演示沙箱</a>
+      <a href="https://github.com/ReidLiao/0xLedger" target="_blank" rel="noopener noreferrer">开源基线 v6.0.1</a>
+      <span>© 2026–2027 0xLedger Pro</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+function selectTier(val){
+  var sel = document.getElementById('regTier');
+  if(sel){ sel.value = val; updateRegText(); }
+}
+function updateRegText(){
+  var tier = (document.getElementById('regTier') || {}).value || '';
+  var org = ((document.getElementById('regOrg') || {}).value || '').trim() || '（待补充）';
+  var scale = (document.getElementById('regScale') || {}).value || '';
+  var need = ((document.getElementById('regNeed') || {}).value || '').trim() || '（待补充）';
+  var text = [
+    '【零账 Pro 早鸟意向登记】',
+    '意向版本：' + tier,
+    '企业/业务：' + org,
+    '设备规模：' + scale,
+    '核心痛点：' + need,
+    '来源页面：0xLedger Pro 官网介绍页'
+  ].join('\n');
+  var el = document.getElementById('regPreview');
+  if(el) el.textContent = text;
+}
+function copyRegText(){
+  var el = document.getElementById('regPreview');
+  var msg = document.getElementById('copyMsg');
+  if(!el) return;
+  var txt = el.textContent || '';
+  function done(){
+    if(msg){ msg.textContent = '✓ 已复制，直接粘贴发送即可'; setTimeout(function(){ msg.textContent = ''; }, 3000); }
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(fallback);
+  } else {
+    fallback();
+  }
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand('copy'); done(); }catch(e){}
+    document.body.removeChild(ta);
+  }
+}
+updateRegText();
+</script>
+</body>
+</html>

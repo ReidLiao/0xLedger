@@ -1381,6 +1381,7 @@ function openOnboardingWizard(force){
   var ov = document.getElementById('onboardingWizardModal');
   if(!ov) return;
   if(!force){
+    if(typeof isOnlineDemoLaunch === 'function' && isOnlineDemoLaunch()) return;
     try{
       if(localStorage.getItem(ONBOARDING_DONE_KEY) === '1') return;
       if(localStorage.getItem('workbench_app_cfg_v40')) return; // 老用户已有配置不打扰

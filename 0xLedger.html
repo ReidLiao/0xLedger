@@ -1900,8 +1900,11 @@ html[data-theme="dark"] .badge-repair{color:#fbbf24}
 /* 演示沙箱顶部微条 */
 .demo-sandbox-bar{display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 14px;margin-bottom:12px;border-radius:9px;border:1px dashed var(--lime-border);background:var(--lime-soft);font-size:12.5px;color:var(--text)}
 .demo-sandbox-bar b{color:var(--lime);font-family:var(--font-mono)}
-.demo-sandbox-bar button{height:26px;padding:0 10px;font-size:12px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer}
-.demo-sandbox-bar button:hover{background:var(--hover-bg)}
+.demo-sandbox-bar .sandbox-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.demo-sandbox-bar button,.demo-sandbox-bar .sandbox-link-btn,.demo-sandbox-bar .sandbox-pro-btn{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 10px;font-size:12px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s,opacity .15s}
+.demo-sandbox-bar button:hover,.demo-sandbox-bar .sandbox-link-btn:hover{background:var(--hover-bg)}
+.demo-sandbox-bar .sandbox-pro-btn{border-color:#1d4ed8;background:#1d4ed8;color:#fff;font-weight:600}
+.demo-sandbox-bar .sandbox-pro-btn:hover{background:#1e40af;border-color:#1e40af;color:#fff}
 
 /* 右侧滑出快速编辑抽屉（Slide-over Drawer） */
 .drawer-overlay{position:fixed;inset:0;background:rgba(9,9,11,.42);backdrop-filter:blur(2px);z-index:10090;display:none;justify-content:flex-end}
@@ -2423,9 +2426,11 @@ html[data-theme="dark"] .ipam-cell.st-dup{color:#fca5a5}
         </div>
       </div>
       <div class="demo-sandbox-bar no-print" id="demoSandboxBar">
-        <div><b>SANDBOX</b> · 当前处于<b>纯内存体验演示模式</b>（已加载终端电脑、租用设备、机房机柜与公共盘演示数据，绝不改动你本地任何文件）</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" onclick="mountWorkspaceDir()">加载我的本地文件夹</button>
+        <div id="demoSandboxText"><b>SANDBOX</b> · 当前处于<b>纯内存体验演示模式</b>（已加载终端电脑、租用设备、机房机柜、财务折旧与 IPAM 演示数据，绝不改动你本地任何文件）</div>
+        <div class="sandbox-actions">
+          <a class="sandbox-link-btn" id="sandboxDownloadLink" href="https://github.com/ReidLiao/0xLedger/releases/latest" target="_blank" rel="noopener noreferrer" style="display:none">下载社区开源版</a>
+          <a class="sandbox-pro-btn" id="sandboxProLink" href="https://reidliao.dev/0xledger/pro.html" target="_blank" rel="noopener noreferrer">了解零账 Pro 企业版 ↗</a>
+          <button type="button" onclick="mountWorkspaceDir()">加载本地文件夹</button>
           <button type="button" onclick="exitDemoSandbox()">清空并退出演示</button>
         </div>
       </div>
@@ -14622,6 +14627,7 @@ function closeUsageNoticeModal(applyCheckbox){
 }
 
 function maybeShowFirstLaunchNotice(){
+  if(typeof isOnlineDemoLaunch === 'function' && isOnlineDemoLaunch()) return;
   var dismissed = false;
   try{ dismissed = localStorage.getItem(USAGE_NOTICE_KEY) === '1'; }catch(e){}
   if(dismissed) return;
@@ -20131,13 +20137,49 @@ function confirmCabinetRename(){
 
 // --- 4. 一键全功能体验演示沙箱（纯内存，不触碰本地文件句柄） ---
 var _inDemoSandbox = false;
-function loadFullDemoSandbox(){
+function isOnlineDemoLaunch(){
+  try{
+    var sp = new URLSearchParams(window.location.search || '');
+    var d = sp.get('demo');
+    if(d === '0' || d === 'false') return false;
+    if(d === '1' || d === 'true') return true;
+    if(window.location && window.location.protocol === 'https:') return true;
+  }catch(e){}
+  return false;
+}
+function syncDemoSandboxBanner(isOnline){
+  var txt = document.getElementById('demoSandboxText');
+  var dl = document.getElementById('sandboxDownloadLink');
+  var pro = document.getElementById('sandboxProLink');
+  var isHttps = false;
+  try{ isHttps = !!(window.location && window.location.protocol === 'https:'); }catch(e){}
+  if(pro) pro.href = isHttps ? './pro.html' : 'https://reidliao.dev/0xledger/pro.html';
+  if(dl) dl.style.display = (isOnline || isHttps) ? 'inline-flex' : 'none';
+  if(txt){
+    txt.innerHTML = (isOnline || isHttps)
+      ? '<b>ONLINE SANDBOX</b> · 纯浏览器内存演示模式，<b>零后端不落盘</b>（已载入终端 / 机房 / 租赁 / 折旧 / IPAM 完整样例）'
+      : '<b>SANDBOX</b> · 当前处于<b>纯内存体验演示模式</b>（已加载终端电脑、租用设备、机房机柜、财务折旧与 IPAM 演示数据，绝不改动你本地任何文件）';
+  }
+}
+function loadFullDemoSandbox(silentAuto){
   function runDemo(){
     fileHandle = null;
     rackFileHandle = null;
     if(typeof driveFileHandle !== 'undefined') driveFileHandle = null;
     fileLastMod = { asset: 0, rack: 0, drive: 0, ops: 0 };
     _inDemoSandbox = true;
+    if(silentAuto && typeof TEXT_CONFIG !== 'undefined' && TEXT_CONFIG){
+      // 在线沙箱自动演示时仅在内存中展开扩展模块入口，不写入 localStorage
+      if(TEXT_CONFIG.modules){
+        TEXT_CONFIG.modules.ops = true;
+        TEXT_CONFIG.modules.ipam = true;
+      }
+      if(TEXT_CONFIG.features){
+        TEXT_CONFIG.features.leaseBilling = true;
+        TEXT_CONFIG.features.financeDepreciation = true;
+      }
+      if(typeof applyTextConfigToDOM === 'function') applyTextConfigToDOM();
+    }
     var today = new Date();
     function off(d){
       var dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d);
@@ -20188,6 +20230,7 @@ function loadFullDemoSandbox(){
     if(typeof clearDriveDirty === 'function') clearDriveDirty();
     var fs = document.getElementById('fileStatus'); if(fs) fs.style.display = 'none';
     var sb = document.getElementById('demoSandboxBar'); if(sb) sb.style.display = 'flex';
+    syncDemoSandboxBanner(!!silentAuto);
     fillSelects();
     renderList();
     renderRackAll();
@@ -20199,9 +20242,9 @@ function loadFullDemoSandbox(){
     if(typeof renderFinancePage === 'function') renderFinancePage();
     if(typeof renderIpamPage === 'function') renderIpamPage();
     navAction('home');
-    showToast('✓ 已进入全功能演示沙箱（含财务折旧与 IPAM 样例，纯内存运行）');
+    if(!silentAuto) showToast('✓ 已进入全功能演示沙箱（含财务折旧与 IPAM 样例，纯内存运行）');
   }
-  if((data && data.length && loadedFromFile) || dirty){
+  if(!silentAuto && ((data && data.length && loadedFromFile) || dirty)){
     showConfirmModal('进入体验演示沙箱', '当前已打开本地台账或存在未保存改动，进入演示沙箱会替换页面内存数据（不会删除磁盘 CSV）。确定继续吗？', '进入演示沙箱', runDemo, false);
   } else {
     runDemo();
@@ -24248,6 +24291,7 @@ function openOnboardingWizard(force){
   var ov = document.getElementById('onboardingWizardModal');
   if(!ov) return;
   if(!force){
+    if(typeof isOnlineDemoLaunch === 'function' && isOnlineDemoLaunch()) return;
     try{
       if(localStorage.getItem(ONBOARDING_DONE_KEY) === '1') return;
       if(localStorage.getItem('workbench_app_cfg_v40')) return; // 老用户已有配置不打扰
@@ -25393,6 +25437,18 @@ document.addEventListener('keydown', function(e){
       return groups;
     };
   }
+})();
+
+// 在线演示沙箱自动入口：检测 ?demo=1 或 https: 托管环境时自动载入全功能演示数据
+(function bootOnlineDemoSandbox(){
+  if(typeof isOnlineDemoLaunch !== 'function' || !isOnlineDemoLaunch()) return;
+  setTimeout(function(){
+    try{
+      if(typeof closeUsageNoticeModal === 'function') closeUsageNoticeModal(false);
+      if(typeof closeOnboardingWizard === 'function') closeOnboardingWizard(false);
+      if(typeof loadFullDemoSandbox === 'function') loadFullDemoSandbox(true);
+    }catch(e){}
+  }, 60);
 })();
 </script>
 </body>

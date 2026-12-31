@@ -1533,13 +1533,49 @@ function confirmCabinetRename(){
 
 // --- 4. 一键全功能体验演示沙箱（纯内存，不触碰本地文件句柄） ---
 var _inDemoSandbox = false;
-function loadFullDemoSandbox(){
+function isOnlineDemoLaunch(){
+  try{
+    var sp = new URLSearchParams(window.location.search || '');
+    var d = sp.get('demo');
+    if(d === '0' || d === 'false') return false;
+    if(d === '1' || d === 'true') return true;
+    if(window.location && window.location.protocol === 'https:') return true;
+  }catch(e){}
+  return false;
+}
+function syncDemoSandboxBanner(isOnline){
+  var txt = document.getElementById('demoSandboxText');
+  var dl = document.getElementById('sandboxDownloadLink');
+  var pro = document.getElementById('sandboxProLink');
+  var isHttps = false;
+  try{ isHttps = !!(window.location && window.location.protocol === 'https:'); }catch(e){}
+  if(pro) pro.href = isHttps ? './pro.html' : 'https://reidliao.dev/0xledger/pro.html';
+  if(dl) dl.style.display = (isOnline || isHttps) ? 'inline-flex' : 'none';
+  if(txt){
+    txt.innerHTML = (isOnline || isHttps)
+      ? '<b>ONLINE SANDBOX</b> · 纯浏览器内存演示模式，<b>零后端不落盘</b>（已载入终端 / 机房 / 租赁 / 折旧 / IPAM 完整样例）'
+      : '<b>SANDBOX</b> · 当前处于<b>纯内存体验演示模式</b>（已加载终端电脑、租用设备、机房机柜、财务折旧与 IPAM 演示数据，绝不改动你本地任何文件）';
+  }
+}
+function loadFullDemoSandbox(silentAuto){
   function runDemo(){
     fileHandle = null;
     rackFileHandle = null;
     if(typeof driveFileHandle !== 'undefined') driveFileHandle = null;
     fileLastMod = { asset: 0, rack: 0, drive: 0, ops: 0 };
     _inDemoSandbox = true;
+    if(silentAuto && typeof TEXT_CONFIG !== 'undefined' && TEXT_CONFIG){
+      // 在线沙箱自动演示时仅在内存中展开扩展模块入口，不写入 localStorage
+      if(TEXT_CONFIG.modules){
+        TEXT_CONFIG.modules.ops = true;
+        TEXT_CONFIG.modules.ipam = true;
+      }
+      if(TEXT_CONFIG.features){
+        TEXT_CONFIG.features.leaseBilling = true;
+        TEXT_CONFIG.features.financeDepreciation = true;
+      }
+      if(typeof applyTextConfigToDOM === 'function') applyTextConfigToDOM();
+    }
     var today = new Date();
     function off(d){
       var dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d);
@@ -1590,6 +1626,7 @@ function loadFullDemoSandbox(){
     if(typeof clearDriveDirty === 'function') clearDriveDirty();
     var fs = document.getElementById('fileStatus'); if(fs) fs.style.display = 'none';
     var sb = document.getElementById('demoSandboxBar'); if(sb) sb.style.display = 'flex';
+    syncDemoSandboxBanner(!!silentAuto);
     fillSelects();
     renderList();
     renderRackAll();
@@ -1601,9 +1638,9 @@ function loadFullDemoSandbox(){
     if(typeof renderFinancePage === 'function') renderFinancePage();
     if(typeof renderIpamPage === 'function') renderIpamPage();
     navAction('home');
-    showToast('✓ 已进入全功能演示沙箱（含财务折旧与 IPAM 样例，纯内存运行）');
+    if(!silentAuto) showToast('✓ 已进入全功能演示沙箱（含财务折旧与 IPAM 样例，纯内存运行）');
   }
-  if((data && data.length && loadedFromFile) || dirty){
+  if(!silentAuto && ((data && data.length && loadedFromFile) || dirty)){
     showConfirmModal('进入体验演示沙箱', '当前已打开本地台账或存在未保存改动，进入演示沙箱会替换页面内存数据（不会删除磁盘 CSV）。确定继续吗？', '进入演示沙箱', runDemo, false);
   } else {
     runDemo();

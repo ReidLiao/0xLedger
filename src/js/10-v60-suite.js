@@ -1023,3 +1023,15 @@ document.addEventListener('keydown', function(e){
     };
   }
 })();
+
+// 在线演示沙箱自动入口：检测 ?demo=1 或 https: 托管环境时自动载入全功能演示数据
+(function bootOnlineDemoSandbox(){
+  if(typeof isOnlineDemoLaunch !== 'function' || !isOnlineDemoLaunch()) return;
+  setTimeout(function(){
+    try{
+      if(typeof closeUsageNoticeModal === 'function') closeUsageNoticeModal(false);
+      if(typeof closeOnboardingWizard === 'function') closeOnboardingWizard(false);
+      if(typeof loadFullDemoSandbox === 'function') loadFullDemoSandbox(true);
+    }catch(e){}
+  }, 60);
+})();

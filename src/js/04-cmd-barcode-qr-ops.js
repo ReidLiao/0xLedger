@@ -2322,6 +2322,7 @@ function closeUsageNoticeModal(applyCheckbox){
 }
 
 function maybeShowFirstLaunchNotice(){
+  if(typeof isOnlineDemoLaunch === 'function' && isOnlineDemoLaunch()) return;
   var dismissed = false;
   try{ dismissed = localStorage.getItem(USAGE_NOTICE_KEY) === '1'; }catch(e){}
   if(dismissed) return;
