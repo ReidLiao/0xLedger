@@ -1549,7 +1549,7 @@ function syncDemoSandboxBanner(isOnline){
   var pro = document.getElementById('sandboxProLink');
   var isHttps = false;
   try{ isHttps = !!(window.location && window.location.protocol === 'https:'); }catch(e){}
-  if(pro) pro.href = isHttps ? './pro.html' : 'https://reidliao.dev/0xledger/pro.html';
+  if(pro) pro.href = isHttps ? './pro.html' : 'https://reidliao.github.io/0xLedger/pro.html';
   if(dl) dl.style.display = (isOnline || isHttps) ? 'inline-flex' : 'none';
   if(txt){
     txt.innerHTML = (isOnline || isHttps)

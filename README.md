@@ -12,14 +12,14 @@
 
 ## 3 秒免下载体验 & 商业专业版
 
-- **在线演示沙箱（推荐先点这里）**：[https://reidliao.dev/0xledger/?demo=1](https://reidliao.dev/0xledger/?demo=1)（纯浏览器内存运行、零后端不落盘，自动载入终端、机房、租赁、折旧与 IPAM 完整样例）
-- **零账 Pro（0xLedger Pro）商业专业版**：[查看 v7.0 产品介绍与早鸟计划 →](https://reidliao.dev/0xledger/pro.html)
+- **在线演示沙箱（推荐先点这里）**：[https://reidliao.github.io/0xLedger/?demo=1](https://reidliao.github.io/0xLedger/?demo=1)（纯浏览器内存运行、零后端不落盘，自动载入终端、机房、租赁、折旧与 IPAM 完整样例）
+- **零账 Pro（0xLedger Pro）商业专业版**：[查看 v7.0 产品介绍与早鸟计划 →](https://reidliao.github.io/0xLedger/pro.html)
 
 ---
 
 ## 界面预览（浅色 / 暗黑双主题）
 
-> 以下均为内置「演示沙箱」真实渲染截图，访问 [在线演示沙箱](https://reidliao.dev/0xledger/?demo=1) 或下载后点击 **「体验演示沙箱」** 即可零门槛体验同款效果。
+> 以下均为内置「演示沙箱」真实渲染截图，访问 [在线演示沙箱](https://reidliao.github.io/0xLedger/?demo=1) 或下载后点击 **「体验演示沙箱」** 即可零门槛体验同款效果。
 
 ### 首页数据概览（浅色模式）
 ![0xLedger 首页数据概览（浅色模式）](./docs/screenshots/01-home-light.png)
@@ -51,13 +51,13 @@
 | **局域网全量采集与合规** | 单机手动命令行采集 | **免管理员权限全量软硬件采集**（含 `HKCU` 软件）+ **基线快照 Diff 核查** + **盗版商业/违规远控软件排查** | 同左，适配多客户现场驻场审计 |
 | **更新与售后保障** | GitHub Issue 社区互助 | 当前版永久可用 + 1 年免费更新（次年 ¥99/年自愿续更）+ 客户群标准答疑 | 同左 + 优先响应与专属路线图投票权 |
 
-> 企业历史脏表人工清洗、定制单据/ERP 模板、多账套专项部署另提供 **¥1,500–¥5,000+** 专项交付服务。详见 [零账 Pro 产品介绍页](https://reidliao.dev/0xledger/pro.html)。
+> 企业历史脏表人工清洗、定制单据/ERP 模板、多账套专项部署另提供 **¥1,500–¥5,000+** 专项交付服务。详见 [零账 Pro 产品介绍页](https://reidliao.github.io/0xLedger/pro.html)。
 
 ---
 
 ## 快速开始（3 步上手社区版）
 
-1. 前往 [**Releases 页面**](https://github.com/ReidLiao/0xLedger/releases/latest) 下载最新的 `0xLedger-v6.0.1-release.zip` 并解压到本地任意文件夹（或直接访问 [在线演示沙箱](https://reidliao.dev/0xledger/?demo=1)）。
+1. 前往 [**Releases 页面**](https://github.com/ReidLiao/0xLedger/releases/latest) 下载最新的 `0xLedger-v6.0.1-release.zip` 并解压到本地任意文件夹（或直接访问 [在线演示沙箱](https://reidliao.github.io/0xLedger/?demo=1)）。
 2. 使用 **Chrome 或 Edge** 浏览器直接打开 `0xLedger.html`。
 3. 点击右上角 **「一键加载文件夹」** 选中解压目录即可开始维护；也可点击顶部 **「体验演示沙箱」** 零门槛预览全套功能（纯内存，不改动本地文件）。
 
@@ -147,4 +147,4 @@ python3 scripts/release.py
 
 - 完整版本演进记录请查看 [更新与修复记录.md](./更新与修复记录.md)。
 - **使用许可（Source-Available）**：详见 [LICENSE](./LICENSE) —— 面向个人与企业内部 IT 运维免费使用与源码审计；未经书面授权，禁止去除品牌标识后二次商业打包售卖或对外提供收费 SaaS 服务。
-- 企业采购、早鸟意向登记与定制迁移，请访问 [零账 Pro 产品介绍页](https://reidliao.dev/0xledger/pro.html)。
+- 企业采购、早鸟意向登记与定制迁移，请访问 [零账 Pro 产品介绍页](https://reidliao.github.io/0xLedger/pro.html)。

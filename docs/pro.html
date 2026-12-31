@@ -123,8 +123,13 @@ tr.highlight-row td{background:var(--brand-soft)}
 .form-row input,.form-row select,.form-row textarea{width:100%;padding:9px 11px;border-radius:8px;border:1px solid #cbd5e1;font-size:13.5px;font-family:var(--sans);color:var(--ink);background:#fff}
 .form-row input:focus,.form-row select:focus,.form-row textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(29,78,216,.12)}
 .reg-preview{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:14px;font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;color:var(--ink-2);min-height:170px}
-.contact-strip{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--brand-soft);border:1px solid var(--brand-border);font-size:13px;color:var(--ink-2)}
-.contact-strip b{color:var(--brand)}
+.contact-strip{margin-top:14px;padding:16px;border-radius:12px;background:var(--brand-soft);border:1px solid var(--brand-border);font-size:13px;color:var(--ink-2);display:flex;align-items:center;gap:16px}
+.contact-qr-wrap{flex-shrink:0;background:#fff;padding:6px;border-radius:10px;border:1px solid var(--line);box-shadow:0 4px 12px rgba(15,23,42,.06);text-align:center}
+.contact-qr-img{display:block;width:132px;height:auto;border-radius:6px}
+.contact-qr-cap{font-size:11px;color:var(--muted);margin-top:4px;font-weight:600}
+.contact-info{min-width:0;display:flex;flex-direction:column;gap:6px}
+.contact-info b,.contact-info a.mail-link{color:var(--brand);font-weight:700}
+.contact-info a.mail-link:hover{text-decoration:underline}
 .copy-msg{font-size:12.5px;color:var(--ok);font-weight:600;margin-left:10px}
 
 /* FAQ */
@@ -149,6 +154,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;margin-top:32px;font-size
   .nav-links{display:none}
   .grid-3,.grid-2,.pricing-grid{grid-template-columns:1fr}
   .hero{padding:48px 0 36px}
+  .contact-strip{flex-direction:column;align-items:flex-start}
 }
 </style>
 </head>
@@ -526,9 +532,16 @@ footer{border-top:1px solid var(--line);padding:28px 0;margin-top:32px;font-size
         <div style="font-size:12.5px;font-weight:700;color:var(--ink-2);margin-bottom:6px">生成的登记单（纯本地生成，复制后直接发送）</div>
         <div class="reg-preview" id="regPreview"></div>
         <div class="contact-strip">
-          <strong>如何锁定早鸟名额：</strong><br>
-          点击左侧按钮复制登记单，添加作者微信 <b>[部署前请替换为你的微信号]</b>（备注：<code>零账Pro早鸟</code>），或发邮件至 <b>[部署前请替换为你的商业联系邮箱]</b>。<br>
-          <span style="color:var(--muted);font-size:12px">付款并登记授权企业全称后，3 分钟内交付专属 <code>.lic</code> 授权文件、PDF 授权书与更新中心访问口令。</span>
+          <div class="contact-qr-wrap">
+            <img class="contact-qr-img" src="./assets/wechat-qr.jpg" alt="微信扫码添加联系零账 Pro 早鸟">
+            <div class="contact-qr-cap">微信扫码 / 长按识别</div>
+          </div>
+          <div class="contact-info">
+            <div><strong>如何锁定早鸟名额：</strong></div>
+            <div>1. 点击左侧按钮复制登记单，微信扫码添加好友（备注：<code>零账Pro早鸟</code>）直接粘贴发送；</div>
+            <div>2. 或发送邮件至商业联系邮箱：<a class="mail-link" href="mailto:hi@reidliao.dev?subject=%E9%9B%B6%E8%B4%A6Pro%E6%97%A9%E9%B8%9F%E6%84%8F%E5%90%91%E7%99%BB%E8%AE%B0">hi@reidliao.dev</a></div>
+            <div style="color:var(--muted);font-size:12px">付款并登记授权企业全称后，3 分钟内交付专属 <code>.lic</code> 授权文件、PDF 授权书与更新中心访问口令。</div>
+          </div>
         </div>
       </div>
     </div>

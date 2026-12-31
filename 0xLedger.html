@@ -2429,7 +2429,7 @@ html[data-theme="dark"] .ipam-cell.st-dup{color:#fca5a5}
         <div id="demoSandboxText"><b>SANDBOX</b> · 当前处于<b>纯内存体验演示模式</b>（已加载终端电脑、租用设备、机房机柜、财务折旧与 IPAM 演示数据，绝不改动你本地任何文件）</div>
         <div class="sandbox-actions">
           <a class="sandbox-link-btn" id="sandboxDownloadLink" href="https://github.com/ReidLiao/0xLedger/releases/latest" target="_blank" rel="noopener noreferrer" style="display:none">下载社区开源版</a>
-          <a class="sandbox-pro-btn" id="sandboxProLink" href="https://reidliao.dev/0xledger/pro.html" target="_blank" rel="noopener noreferrer">了解零账 Pro 企业版 ↗</a>
+          <a class="sandbox-pro-btn" id="sandboxProLink" href="https://reidliao.github.io/0xLedger/pro.html" target="_blank" rel="noopener noreferrer">了解零账 Pro 企业版 ↗</a>
           <button type="button" onclick="mountWorkspaceDir()">加载本地文件夹</button>
           <button type="button" onclick="exitDemoSandbox()">清空并退出演示</button>
         </div>
@@ -20153,7 +20153,7 @@ function syncDemoSandboxBanner(isOnline){
   var pro = document.getElementById('sandboxProLink');
   var isHttps = false;
   try{ isHttps = !!(window.location && window.location.protocol === 'https:'); }catch(e){}
-  if(pro) pro.href = isHttps ? './pro.html' : 'https://reidliao.dev/0xledger/pro.html';
+  if(pro) pro.href = isHttps ? './pro.html' : 'https://reidliao.github.io/0xLedger/pro.html';
   if(dl) dl.style.display = (isOnline || isHttps) ? 'inline-flex' : 'none';
   if(txt){
     txt.innerHTML = (isOnline || isHttps)
